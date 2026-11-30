@@ -23,7 +23,7 @@ repos:
         exclude: ^LICENSE$
 
   - repo: https://github.com/keith/pre-commit-buildifier
-    rev: 8.5.1.1
+    rev: 10.2.0
     hooks:
       - id: buildifier
         args: &bzlargs
