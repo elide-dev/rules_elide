@@ -13,8 +13,8 @@ Downstream users should load all symbols from this file. Internal paths under
 load("@rules_elide//elide:defs.bzl", "elide_apidocs")
 
 elide_apidocs(<a href="#elide_apidocs-name">name</a>, <a href="#elide_apidocs-deps">deps</a>, <a href="#elide_apidocs-data">data</a>, <a href="#elide_apidocs-doclet">doclet</a>, <a href="#elide_apidocs-doclet_class">doclet_class</a>, <a href="#elide_apidocs-exclude_packages">exclude_packages</a>, <a href="#elide_apidocs-generated_sources">generated_sources</a>,
-              <a href="#elide_apidocs-java_runtime">java_runtime</a>, <a href="#elide_apidocs-javadoc_opts">javadoc_opts</a>, <a href="#elide_apidocs-jvm_flags">jvm_flags</a>, <a href="#elide_apidocs-links">links</a>, <a href="#elide_apidocs-module_name">module_name</a>, <a href="#elide_apidocs-offline_links">offline_links</a>, <a href="#elide_apidocs-packages">packages</a>,
-              <a href="#elide_apidocs-problems">problems</a>, <a href="#elide_apidocs-source_ref">source_ref</a>, <a href="#elide_apidocs-theme">theme</a>, <a href="#elide_apidocs-title">title</a>, <a href="#elide_apidocs-version">version</a>)
+              <a href="#elide_apidocs-include_subpackages">include_subpackages</a>, <a href="#elide_apidocs-java_runtime">java_runtime</a>, <a href="#elide_apidocs-javadoc_opts">javadoc_opts</a>, <a href="#elide_apidocs-jvm_flags">jvm_flags</a>, <a href="#elide_apidocs-links">links</a>, <a href="#elide_apidocs-module_name">module_name</a>,
+              <a href="#elide_apidocs-offline_links">offline_links</a>, <a href="#elide_apidocs-packages">packages</a>, <a href="#elide_apidocs-problems">problems</a>, <a href="#elide_apidocs-source_ref">source_ref</a>, <a href="#elide_apidocs-theme">theme</a>, <a href="#elide_apidocs-title">title</a>, <a href="#elide_apidocs-version">version</a>)
 </pre>
 
 Generates an API reference site with a custom doclet.
@@ -57,6 +57,7 @@ elide_apidocs(
 | <a id="elide_apidocs-doclet_class"></a>doclet_class |  The doclet's class.   | String | optional |  `"dev.elide.doclet.ElideDoclet"`  |
 | <a id="elide_apidocs-exclude_packages"></a>exclude_packages |  Packages left out, with their subpackages (`-exclude`).   | List of strings | optional |  `[]`  |
 | <a id="elide_apidocs-generated_sources"></a>generated_sources |  Also document the annotation-processor source jars of `deps`, as `mx javadoc` does. When false, generated classes are still on the classpath.   | Boolean | optional |  `True`  |
+| <a id="elide_apidocs-include_subpackages"></a>include_subpackages |  Expand selected packages to include their subpackages. Disable to document only the named packages.   | Boolean | optional |  `True`  |
 | <a id="elide_apidocs-java_runtime"></a>java_runtime |  The JDK that runs javadoc. The default follows `--tool_java_runtime_version`.   | <a href="https://bazel.build/concepts/labels">Label</a> | optional |  `"@bazel_tools//tools/jdk:current_java_runtime"`  |
 | <a id="elide_apidocs-javadoc_opts"></a>javadoc_opts |  Additional javadoc and doclet options, after the generated ones. `$(location)` expands labels in `data`.   | List of strings | optional |  `[]`  |
 | <a id="elide_apidocs-jvm_flags"></a>jvm_flags |  JVM flags for the javadoc process, such as `-Xmx4g`.   | List of strings | optional |  `[]`  |
@@ -158,10 +159,10 @@ elide_jar(<a href="#elide_jar-name">name</a>, <a href="#elide_jar-srcs">srcs</a>
 <pre>
 load("@rules_elide//elide:defs.bzl", "elide_java_binary")
 
-elide_java_binary(<a href="#elide_java_binary-name">name</a>, <a href="#elide_java_binary-deps">deps</a>, <a href="#elide_java_binary-srcs">srcs</a>, <a href="#elide_java_binary-data">data</a>, <a href="#elide_java_binary-resources">resources</a>, <a href="#elide_java_binary-abi_mode">abi_mode</a>, <a href="#elide_java_binary-compile_mode">compile_mode</a>,
-                  <a href="#elide_java_binary-exported_compiler_plugins">exported_compiler_plugins</a>, <a href="#elide_java_binary-exports">exports</a>, <a href="#elide_java_binary-javac_opts">javac_opts</a>, <a href="#elide_java_binary-jvm_flags">jvm_flags</a>, <a href="#elide_java_binary-main_class">main_class</a>, <a href="#elide_java_binary-neverlink">neverlink</a>,
-                  <a href="#elide_java_binary-plugins">plugins</a>, <a href="#elide_java_binary-resource_jars">resource_jars</a>, <a href="#elide_java_binary-resource_strip_prefix">resource_strip_prefix</a>, <a href="#elide_java_binary-runtime_deps">runtime_deps</a>, <a href="#elide_java_binary-unified_outputs">unified_outputs</a>,
-                  <a href="#elide_java_binary-unified_release">unified_release</a>)
+elide_java_binary(<a href="#elide_java_binary-name">name</a>, <a href="#elide_java_binary-deps">deps</a>, <a href="#elide_java_binary-srcs">srcs</a>, <a href="#elide_java_binary-data">data</a>, <a href="#elide_java_binary-resources">resources</a>, <a href="#elide_java_binary-abi_mode">abi_mode</a>, <a href="#elide_java_binary-compile_mode">compile_mode</a>, <a href="#elide_java_binary-coverage_enabled">coverage_enabled</a>,
+                  <a href="#elide_java_binary-coverage_exclude_packages">coverage_exclude_packages</a>, <a href="#elide_java_binary-exported_compiler_plugins">exported_compiler_plugins</a>, <a href="#elide_java_binary-exports">exports</a>, <a href="#elide_java_binary-javac_opts">javac_opts</a>,
+                  <a href="#elide_java_binary-jvm_flags">jvm_flags</a>, <a href="#elide_java_binary-main_class">main_class</a>, <a href="#elide_java_binary-neverlink">neverlink</a>, <a href="#elide_java_binary-plugins">plugins</a>, <a href="#elide_java_binary-resource_jars">resource_jars</a>, <a href="#elide_java_binary-resource_strip_prefix">resource_strip_prefix</a>,
+                  <a href="#elide_java_binary-runtime_deps">runtime_deps</a>, <a href="#elide_java_binary-unified_outputs">unified_outputs</a>, <a href="#elide_java_binary-unified_release">unified_release</a>)
 </pre>
 
 
@@ -178,6 +179,8 @@ elide_java_binary(<a href="#elide_java_binary-name">name</a>, <a href="#elide_ja
 | <a id="elide_java_binary-resources"></a>resources |  Resource files packaged into the output JAR alongside compiled classes.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
 | <a id="elide_java_binary-abi_mode"></a>abi_mode |  Per-target ABI strategy. inherit uses the language build settings; off uses full compilation plus ijar; separate requests an early header action; combined requests full and header jars in one action. Explicit modes override build settings. Existing processor, resource, mixed-source, plugin, friend, and incremental-compiler safety fallbacks still apply.   | String | optional |  `"inherit"`  |
 | <a id="elide_java_binary-compile_mode"></a>compile_mode |  JVM implementation compile mode. Unified requires a toolchain with the unified JVM compile request.   | String | optional |  `"inherit"`  |
+| <a id="elide_java_binary-coverage_enabled"></a>coverage_enabled |  Instrument this library during bazel coverage.   | Boolean | optional |  `True`  |
+| <a id="elide_java_binary-coverage_exclude_packages"></a>coverage_exclude_packages |  Packages and their subpackages to omit during coverage.   | List of strings | optional |  `[]`  |
 | <a id="elide_java_binary-exported_compiler_plugins"></a>exported_compiler_plugins |  Compiler plugins propagated to direct rdeps via ElideInfo (mirrors java_plugin.exported_plugins).   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
 | <a id="elide_java_binary-exports"></a>exports |  Targets re-exported to direct rdeps (transitive compile classpath).   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
 | <a id="elide_java_binary-javac_opts"></a>javac_opts |  Flags appended to the `elide javac --` invocation.   | List of strings | optional |  `[]`  |
@@ -199,9 +202,10 @@ elide_java_binary(<a href="#elide_java_binary-name">name</a>, <a href="#elide_ja
 <pre>
 load("@rules_elide//elide:defs.bzl", "elide_java_library")
 
-elide_java_library(<a href="#elide_java_library-name">name</a>, <a href="#elide_java_library-deps">deps</a>, <a href="#elide_java_library-srcs">srcs</a>, <a href="#elide_java_library-data">data</a>, <a href="#elide_java_library-resources">resources</a>, <a href="#elide_java_library-abi_mode">abi_mode</a>, <a href="#elide_java_library-compile_mode">compile_mode</a>,
-                   <a href="#elide_java_library-exported_compiler_plugins">exported_compiler_plugins</a>, <a href="#elide_java_library-exports">exports</a>, <a href="#elide_java_library-javac_opts">javac_opts</a>, <a href="#elide_java_library-neverlink">neverlink</a>, <a href="#elide_java_library-plugins">plugins</a>, <a href="#elide_java_library-resource_jars">resource_jars</a>,
-                   <a href="#elide_java_library-resource_strip_prefix">resource_strip_prefix</a>, <a href="#elide_java_library-runtime_deps">runtime_deps</a>, <a href="#elide_java_library-unified_outputs">unified_outputs</a>, <a href="#elide_java_library-unified_release">unified_release</a>)
+elide_java_library(<a href="#elide_java_library-name">name</a>, <a href="#elide_java_library-deps">deps</a>, <a href="#elide_java_library-srcs">srcs</a>, <a href="#elide_java_library-data">data</a>, <a href="#elide_java_library-resources">resources</a>, <a href="#elide_java_library-abi_mode">abi_mode</a>, <a href="#elide_java_library-compile_mode">compile_mode</a>, <a href="#elide_java_library-coverage_enabled">coverage_enabled</a>,
+                   <a href="#elide_java_library-coverage_exclude_packages">coverage_exclude_packages</a>, <a href="#elide_java_library-exported_compiler_plugins">exported_compiler_plugins</a>, <a href="#elide_java_library-exports">exports</a>, <a href="#elide_java_library-javac_opts">javac_opts</a>,
+                   <a href="#elide_java_library-neverlink">neverlink</a>, <a href="#elide_java_library-plugins">plugins</a>, <a href="#elide_java_library-resource_jars">resource_jars</a>, <a href="#elide_java_library-resource_strip_prefix">resource_strip_prefix</a>, <a href="#elide_java_library-runtime_deps">runtime_deps</a>,
+                   <a href="#elide_java_library-unified_outputs">unified_outputs</a>, <a href="#elide_java_library-unified_release">unified_release</a>)
 </pre>
 
 
@@ -218,6 +222,8 @@ elide_java_library(<a href="#elide_java_library-name">name</a>, <a href="#elide_
 | <a id="elide_java_library-resources"></a>resources |  Resource files packaged into the output JAR alongside compiled classes.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
 | <a id="elide_java_library-abi_mode"></a>abi_mode |  Per-target ABI strategy. inherit uses the language build settings; off uses full compilation plus ijar; separate requests an early header action; combined requests full and header jars in one action. Explicit modes override build settings. Existing processor, resource, mixed-source, plugin, friend, and incremental-compiler safety fallbacks still apply.   | String | optional |  `"inherit"`  |
 | <a id="elide_java_library-compile_mode"></a>compile_mode |  JVM implementation compile mode. Unified requires a toolchain with the unified JVM compile request.   | String | optional |  `"inherit"`  |
+| <a id="elide_java_library-coverage_enabled"></a>coverage_enabled |  Instrument this library during bazel coverage.   | Boolean | optional |  `True`  |
+| <a id="elide_java_library-coverage_exclude_packages"></a>coverage_exclude_packages |  Packages and their subpackages to omit during coverage.   | List of strings | optional |  `[]`  |
 | <a id="elide_java_library-exported_compiler_plugins"></a>exported_compiler_plugins |  Compiler plugins propagated to direct rdeps via ElideInfo (mirrors java_plugin.exported_plugins).   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
 | <a id="elide_java_library-exports"></a>exports |  Targets re-exported to direct rdeps (transitive compile classpath).   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
 | <a id="elide_java_library-javac_opts"></a>javac_opts |  Flags appended to the `elide javac --` invocation.   | List of strings | optional |  `[]`  |
@@ -237,10 +243,10 @@ elide_java_library(<a href="#elide_java_library-name">name</a>, <a href="#elide_
 <pre>
 load("@rules_elide//elide:defs.bzl", "elide_java_test")
 
-elide_java_test(<a href="#elide_java_test-name">name</a>, <a href="#elide_java_test-deps">deps</a>, <a href="#elide_java_test-srcs">srcs</a>, <a href="#elide_java_test-data">data</a>, <a href="#elide_java_test-resources">resources</a>, <a href="#elide_java_test-abi_mode">abi_mode</a>, <a href="#elide_java_test-compile_mode">compile_mode</a>,
-                <a href="#elide_java_test-exported_compiler_plugins">exported_compiler_plugins</a>, <a href="#elide_java_test-exports">exports</a>, <a href="#elide_java_test-javac_opts">javac_opts</a>, <a href="#elide_java_test-jvm_flags">jvm_flags</a>, <a href="#elide_java_test-neverlink">neverlink</a>, <a href="#elide_java_test-plugins">plugins</a>,
-                <a href="#elide_java_test-resource_jars">resource_jars</a>, <a href="#elide_java_test-resource_strip_prefix">resource_strip_prefix</a>, <a href="#elide_java_test-runtime_deps">runtime_deps</a>, <a href="#elide_java_test-test_class">test_class</a>, <a href="#elide_java_test-unified_outputs">unified_outputs</a>,
-                <a href="#elide_java_test-unified_release">unified_release</a>)
+elide_java_test(<a href="#elide_java_test-name">name</a>, <a href="#elide_java_test-deps">deps</a>, <a href="#elide_java_test-srcs">srcs</a>, <a href="#elide_java_test-data">data</a>, <a href="#elide_java_test-resources">resources</a>, <a href="#elide_java_test-abi_mode">abi_mode</a>, <a href="#elide_java_test-compile_mode">compile_mode</a>, <a href="#elide_java_test-coverage_enabled">coverage_enabled</a>,
+                <a href="#elide_java_test-coverage_exclude_packages">coverage_exclude_packages</a>, <a href="#elide_java_test-exported_compiler_plugins">exported_compiler_plugins</a>, <a href="#elide_java_test-exports">exports</a>, <a href="#elide_java_test-javac_opts">javac_opts</a>, <a href="#elide_java_test-jvm_flags">jvm_flags</a>,
+                <a href="#elide_java_test-neverlink">neverlink</a>, <a href="#elide_java_test-plugins">plugins</a>, <a href="#elide_java_test-resource_jars">resource_jars</a>, <a href="#elide_java_test-resource_strip_prefix">resource_strip_prefix</a>, <a href="#elide_java_test-runtime_deps">runtime_deps</a>, <a href="#elide_java_test-test_class">test_class</a>,
+                <a href="#elide_java_test-unified_outputs">unified_outputs</a>, <a href="#elide_java_test-unified_release">unified_release</a>)
 </pre>
 
 
@@ -257,6 +263,8 @@ elide_java_test(<a href="#elide_java_test-name">name</a>, <a href="#elide_java_t
 | <a id="elide_java_test-resources"></a>resources |  Resource files packaged into the output JAR alongside compiled classes.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
 | <a id="elide_java_test-abi_mode"></a>abi_mode |  Per-target ABI strategy. inherit uses the language build settings; off uses full compilation plus ijar; separate requests an early header action; combined requests full and header jars in one action. Explicit modes override build settings. Existing processor, resource, mixed-source, plugin, friend, and incremental-compiler safety fallbacks still apply.   | String | optional |  `"inherit"`  |
 | <a id="elide_java_test-compile_mode"></a>compile_mode |  JVM implementation compile mode. Unified requires a toolchain with the unified JVM compile request.   | String | optional |  `"inherit"`  |
+| <a id="elide_java_test-coverage_enabled"></a>coverage_enabled |  Instrument this library during bazel coverage.   | Boolean | optional |  `True`  |
+| <a id="elide_java_test-coverage_exclude_packages"></a>coverage_exclude_packages |  Packages and their subpackages to omit during coverage.   | List of strings | optional |  `[]`  |
 | <a id="elide_java_test-exported_compiler_plugins"></a>exported_compiler_plugins |  Compiler plugins propagated to direct rdeps via ElideInfo (mirrors java_plugin.exported_plugins).   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
 | <a id="elide_java_test-exports"></a>exports |  Targets re-exported to direct rdeps (transitive compile classpath).   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
 | <a id="elide_java_test-javac_opts"></a>javac_opts |  Flags appended to the `elide javac --` invocation.   | List of strings | optional |  `[]`  |

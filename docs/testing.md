@@ -143,3 +143,10 @@ state; tool, option, source-set, plugin, and friend-module changes retain resets
 It checks input digests, argument rewriting, request IDs, diagnostics, cancellation
 fields, unknown fields/groups, concatenated frames, and rejection of malformed or
 truncated streams. Generated protobuf classes are test dependencies only.
+
+Run `bazel coverage --combined_report=lcov //package:test` on a JVM test that
+depends on an `elide_java_library`. Bazel writes combined line counts to
+`bazel-out/_coverage/_coverage_report.dat`. The library accepts
+`coverage_enabled = False` to skip instrumentation and
+`coverage_exclude_packages` for package exclusions. The offline instrumenter
+uses JaCoCo from the selected Java toolchain.
