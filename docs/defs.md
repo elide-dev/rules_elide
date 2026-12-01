@@ -13,8 +13,8 @@ Downstream users should load all symbols from this file. Internal paths under
 load("@rules_elide//elide:defs.bzl", "elide_apidocs")
 
 elide_apidocs(<a href="#elide_apidocs-name">name</a>, <a href="#elide_apidocs-deps">deps</a>, <a href="#elide_apidocs-data">data</a>, <a href="#elide_apidocs-doclet">doclet</a>, <a href="#elide_apidocs-doclet_class">doclet_class</a>, <a href="#elide_apidocs-exclude_packages">exclude_packages</a>, <a href="#elide_apidocs-generated_sources">generated_sources</a>,
-              <a href="#elide_apidocs-java_runtime">java_runtime</a>, <a href="#elide_apidocs-javadoc_opts">javadoc_opts</a>, <a href="#elide_apidocs-jvm_flags">jvm_flags</a>, <a href="#elide_apidocs-links">links</a>, <a href="#elide_apidocs-module_name">module_name</a>, <a href="#elide_apidocs-offline_links">offline_links</a>, <a href="#elide_apidocs-packages">packages</a>,
-              <a href="#elide_apidocs-problems">problems</a>, <a href="#elide_apidocs-source_ref">source_ref</a>, <a href="#elide_apidocs-theme">theme</a>, <a href="#elide_apidocs-title">title</a>, <a href="#elide_apidocs-version">version</a>)
+              <a href="#elide_apidocs-include_subpackages">include_subpackages</a>, <a href="#elide_apidocs-java_runtime">java_runtime</a>, <a href="#elide_apidocs-javadoc_opts">javadoc_opts</a>, <a href="#elide_apidocs-jvm_flags">jvm_flags</a>, <a href="#elide_apidocs-links">links</a>, <a href="#elide_apidocs-module_name">module_name</a>,
+              <a href="#elide_apidocs-offline_links">offline_links</a>, <a href="#elide_apidocs-packages">packages</a>, <a href="#elide_apidocs-problems">problems</a>, <a href="#elide_apidocs-source_ref">source_ref</a>, <a href="#elide_apidocs-theme">theme</a>, <a href="#elide_apidocs-title">title</a>, <a href="#elide_apidocs-version">version</a>)
 </pre>
 
 Generates an API reference site with a custom doclet.
@@ -57,6 +57,7 @@ elide_apidocs(
 | <a id="elide_apidocs-doclet_class"></a>doclet_class |  The doclet's class.   | String | optional |  `"dev.elide.doclet.ElideDoclet"`  |
 | <a id="elide_apidocs-exclude_packages"></a>exclude_packages |  Packages left out, with their subpackages (`-exclude`).   | List of strings | optional |  `[]`  |
 | <a id="elide_apidocs-generated_sources"></a>generated_sources |  Also document the annotation-processor source jars of `deps`, as `mx javadoc` does. When false, generated classes are still on the classpath.   | Boolean | optional |  `True`  |
+| <a id="elide_apidocs-include_subpackages"></a>include_subpackages |  Expand selected packages to include their subpackages. Disable to document only the named packages.   | Boolean | optional |  `True`  |
 | <a id="elide_apidocs-java_runtime"></a>java_runtime |  The JDK that runs javadoc. The default follows `--tool_java_runtime_version`.   | <a href="https://bazel.build/concepts/labels">Label</a> | optional |  `"@bazel_tools//tools/jdk:current_java_runtime"`  |
 | <a id="elide_apidocs-javadoc_opts"></a>javadoc_opts |  Additional javadoc and doclet options, after the generated ones. `$(location)` expands labels in `data`.   | List of strings | optional |  `[]`  |
 | <a id="elide_apidocs-jvm_flags"></a>jvm_flags |  JVM flags for the javadoc process, such as `-Xmx4g`.   | List of strings | optional |  `[]`  |

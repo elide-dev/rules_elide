@@ -54,6 +54,10 @@ check(model["module"].get("version") == "1.2.3", "api.json has the wrong library
 names = archive("fixture_docs", fixture)
 check(any(len(n.encode()) > 100 for n in names), "the archive has no path that needs a PAX header")
 
+exact = site("fixture_exact_docs") / "fixture"
+check((exact / "Greeter.html").is_file(), "exact package missing from API reference")
+check(not (exact / "internal").exists(), "exact package selection included a child package")
+
 # Generated sources: documented when the source jar has them, resolved from the classpath when not.
 catalogue = site("catalogue_docs") / "catalogue"
 for page in ("Catalogue.html", "CatalogueIndex.html"):
