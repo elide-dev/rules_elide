@@ -73,7 +73,7 @@ filegroup(
 # C binding generation retains LLVM without burdening every JVM compiler action.
 filegroup(
     name = "elide_jextract_files",
-    srcs = [":elide_compile_files"] + glob(["lib/llvm/**", "lib/resources/jextract/**"]),
+    srcs = [":elide_compile_files"] + glob(["lib/llvm/**", "lib/resources/jextract/**"], allow_empty = True),
 )
 
 # Bundled LLVM C toolchain (clang driver, lld, compiler-rt/libc++/libunwind,
