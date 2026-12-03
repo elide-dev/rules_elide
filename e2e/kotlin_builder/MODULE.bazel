@@ -7,7 +7,7 @@ local_path_override(
 )
 
 bazel_dep(name = "rules_kotlin", version = "2.4.21")
-bazel_dep(name = "rules_java", version = "9.9.0")
+bazel_dep(name = "rules_java", version = "10.0.0")
 
 elide = use_extension("@rules_elide//elide:extensions.bzl", "elide")
 elide.install(channel = "nightly")
