@@ -6,7 +6,7 @@ local_path_override(
     path = "..",
 )
 
-bazel_dep(name = "rules_java", version = "9.9.0")
+bazel_dep(name = "rules_java", version = "10.0.0")
 bazel_dep(name = "rules_kotlin", version = "2.4.21")
 
 # Published Elide toolchain selected by repository version and integrity pins.
