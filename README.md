@@ -16,6 +16,8 @@ with the integration limitations described below.
 
 > **Status: evolving API.** Pin a release or specific commit and review the
 > [compatibility and coverage limits](docs/testing.md) before upgrading.
+> See the [Elide 1.7 integration plan](docs/elide-1.7.md) for proposed static
+> analysis, HTML reports and Javadoc changes.
 
 ## Choose your integration
 
@@ -128,7 +130,8 @@ launcher templates are POSIX `sh` only. See `Roadmap` below.
 
 The default Elide version is **1.6.2**. Pins also include 1.6.0, 1.6.1,
 1.6.3, the 1.6.2 nightlies dated 20261102 and 20261103, and the 1.6.3
-nightly dated 20261111.
+nightly dated 20261111. To try the release candidate, use
+`elide.install(version = "1.7.0-rc.1")`.
 
 ## Python overlays
 
@@ -138,8 +141,8 @@ Enable the matching Python runtime when installing a pinned release:
 elide.install(version = "1.6.2", python = True)
 ```
 
-Python overlays are pinned for 1.6.0, 1.6.1, 1.6.2, the 1.6.3 nightly, and the supported 1.6.2
-nightlies on all four release platforms. The overlay is verified separately and
+Python overlays are pinned for 1.6.0 through 1.6.3, 1.7.0-rc.1, and the supported
+1.6.2 and 1.6.3 nightlies on all four release platforms. The overlay is verified separately and
 extracted after the base archive, replacing its executable and adding Python
 resources and the component marker. Missing overlay pins fail during module
 resolution. The default installation remains base-only; any module requesting
