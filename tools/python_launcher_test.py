@@ -32,7 +32,7 @@ class LauncherTest(unittest.TestCase):
         fake.chmod(0o755)
         script = TEMPLATE.read_text().replace("@@RUNFILES@@", "init.bash").replace("@@ELIDE@@", "fake_elide")
         self.launcher = self.tmp / "launcher.sh"
-        self.launcher.write_text(script)
+        self.launcher.write_text(script.replace("@@LAUNCHER_PATH@@", "bin/python.sh").replace("@@ELIDE_PATH@@", "runfiles/fake_elide"))
         self.launcher.chmod(0o755)
         self.rf = rf
 
@@ -40,6 +40,50 @@ class LauncherTest(unittest.TestCase):
         base = {"PATH": os.environ["PATH"], "RUNFILES_DIR": str(self.rf), "TEST_TMPDIR": "/tmp/t"}
         base.update(env)
         return subprocess.run([bash, str(self.launcher), "-c", "pass"], env=base, capture_output=True, text=True, check=False)
+
+    def test_interpreter_invoked_directly_from_action_inputs(self):
+        direct = self.tmp / "bin/python.sh"
+        direct.parent.mkdir()
+        shutil.copy2(self.launcher, direct)
+        for bash in BASHES:
+            with self.subTest(bash=bash):
+                result = subprocess.run(
+                    [bash, "bin/python.sh", "-c", "pass"], cwd=self.tmp,
+                    env={"PATH": os.environ["PATH"], "PYTHONPATH": "/host/site"},
+                    capture_output=True, text=True, check=True,
+                )
+                self.assertIn("PYTHONPATH=\n", result.stdout)
+                self.assertIn(f"-X polyglot.python.Executable={direct.resolve()}", result.stdout)
+
+    def test_output_path_with_adjacent_runfiles_preserves_imports(self):
+        direct = self.tmp / "bin/python.sh"
+        direct.parent.mkdir()
+        shutil.copy2(self.launcher, direct)
+        adjacent = pathlib.Path(f"{direct}.runfiles")
+        adjacent.mkdir()
+        (adjacent / "init.bash").write_text(
+            'runfiles_export_envvars() { export RUNFILES_DIR="$0.runfiles"; }\n'
+            'rlocation() { echo "$RUNFILES_DIR/fake_elide"; }\n'
+        )
+        shutil.copy2(self.rf / "fake_elide", adjacent / "fake_elide")
+        for bash in BASHES:
+            with self.subTest(bash=bash):
+                result = subprocess.run(
+                    [bash, str(direct), "-c", "pass"],
+                    env={"PATH": os.environ["PATH"], "PYTHONPATH": f"/host/site:{adjacent}/pkg"},
+                    capture_output=True, text=True, check=True,
+                )
+                self.assertIn(f"PYTHONPATH={adjacent}/pkg\n", result.stdout)
+
+    def test_script_receives_parameter_file_and_option_arguments(self):
+        for bash in BASHES:
+            with self.subTest(bash=bash):
+                result = subprocess.run(
+                    [bash, str(self.launcher), "link.py", "@link.params", "--option"],
+                    env={"PATH": os.environ["PATH"], "RUNFILES_DIR": str(self.rf)},
+                    capture_output=True, text=True, check=True,
+                )
+                self.assertIn("python -s -B -- link.py @link.params --option", result.stdout)
 
     def test_empty_pythonpath_does_not_fail(self):
         for bash in BASHES:
