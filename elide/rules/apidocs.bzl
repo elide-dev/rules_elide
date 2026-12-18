@@ -172,6 +172,10 @@ elide_apidocs(
             doc = "Also document the annotation-processor source jars of `deps`, as " +
                   "`mx javadoc` does. When false, generated classes are still on the classpath.",
         ),
+        "include_subpackages": attr.bool(
+            default = True,
+            doc = "Expand selected packages to include their subpackages. Disable to document only the named packages.",
+        ),
         "java_runtime": attr.label(
             default = "@bazel_tools//tools/jdk:current_java_runtime",
             cfg = "exec",
@@ -196,10 +200,6 @@ elide_apidocs(
             allow_files = True,
             doc = "Javadoc sites to link to without network access (`-linkoffline`): site URL " +
                   "to a label of its `element-list` file, or of a directory holding it.",
-        ),
-        "include_subpackages": attr.bool(
-            default = True,
-            doc = "Expand selected packages to include their subpackages. Disable to document only the named packages.",
         ),
         "packages": attr.string_list(
             doc = "Packages to document, with their subpackages (`-subpackages`). Empty " +
