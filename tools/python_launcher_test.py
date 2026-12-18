@@ -55,6 +55,26 @@ class LauncherTest(unittest.TestCase):
                 self.assertIn("PYTHONPATH=\n", result.stdout)
                 self.assertIn(f"-X polyglot.python.Executable={direct.resolve()}", result.stdout)
 
+    def test_output_path_with_adjacent_runfiles_preserves_imports(self):
+        direct = self.tmp / "bin/python.sh"
+        direct.parent.mkdir()
+        shutil.copy2(self.launcher, direct)
+        adjacent = pathlib.Path(f"{direct}.runfiles")
+        adjacent.mkdir()
+        (adjacent / "init.bash").write_text(
+            'runfiles_export_envvars() { export RUNFILES_DIR="$0.runfiles"; }\n'
+            'rlocation() { echo "$RUNFILES_DIR/fake_elide"; }\n'
+        )
+        shutil.copy2(self.rf / "fake_elide", adjacent / "fake_elide")
+        for bash in BASHES:
+            with self.subTest(bash=bash):
+                result = subprocess.run(
+                    [bash, str(direct), "-c", "pass"],
+                    env={"PATH": os.environ["PATH"], "PYTHONPATH": f"/host/site:{adjacent}/pkg"},
+                    capture_output=True, text=True, check=True,
+                )
+                self.assertIn(f"PYTHONPATH={adjacent}/pkg\n", result.stdout)
+
     def test_script_receives_parameter_file_and_option_arguments(self):
         for bash in BASHES:
             with self.subTest(bash=bash):
