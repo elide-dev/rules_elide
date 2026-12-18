@@ -245,7 +245,7 @@ _elide_kt_builder_launcher = rule(
 # rules_kotlin/kotlin/internal/toolchains.bzl. If rules_kotlin adds or renames
 # a field, this list must be updated in lockstep (a missing field would drop it
 # from the re-emitted ToolchainInfo, breaking rules_kotlin's own kt_jvm_* rules
-# that read it). Currently reconciled against rules_kotlin 2.4.0.
+# that read it). Optional fields below preserve compatibility with rules_kotlin 2.4.
 _TOOLCHAIN_INFO_FIELDS = [
     "language_version",
     "api_version",
@@ -283,6 +283,8 @@ _TOOLCHAIN_INFO_FIELDS = [
 def _elide_kt_toolchain_impl(ctx):
     base = ctx.attr.base[platform_common.ToolchainInfo]
     fields = {f: getattr(base, f) for f in _TOOLCHAIN_INFO_FIELDS}
+    if hasattr(base, "supports_path_mapping"):
+        fields["supports_path_mapping"] = base.supports_path_mapping
 
     # Override the builder with our config-injecting launcher target. The stock
     # `kotlinbuilder` field holds the Target of the builder (the attr is
