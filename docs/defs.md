@@ -52,13 +52,13 @@ elide_apidocs(
 | :------------- | :------------- | :------------- | :------------- | :------------- |
 | <a id="elide_apidocs-name"></a>name |  A unique name for this target.   | <a href="https://bazel.build/concepts/labels#target-names">Name</a> | required |  |
 | <a id="elide_apidocs-deps"></a>deps |  Targets to document. Their source jars are the sources, and their transitive compile jars the classpath.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | required |  |
-| <a id="elide_apidocs-data"></a>data |  Files that `javadoc_opts` refer to with `$(location)`.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
+| <a id="elide_apidocs-data"></a>data |  Files that `javadoc_opts` refer to with `$(execpath)`.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
 | <a id="elide_apidocs-doclet"></a>doclet |  The doclet: a jar, or a target providing `JavaInfo` (its runtime classpath becomes `-docletpath`). elide-dev/doclet has no release yet; build it from a pinned commit (see docs/api_reference.md).   | <a href="https://bazel.build/concepts/labels">Label</a> | required |  |
 | <a id="elide_apidocs-doclet_class"></a>doclet_class |  The doclet's class.   | String | optional |  `"dev.elide.doclet.ElideDoclet"`  |
 | <a id="elide_apidocs-exclude_packages"></a>exclude_packages |  Packages left out, with their subpackages (`-exclude`).   | List of strings | optional |  `[]`  |
 | <a id="elide_apidocs-generated_sources"></a>generated_sources |  Also document the annotation-processor source jars of `deps`, as `mx javadoc` does. When false, generated classes are still on the classpath.   | Boolean | optional |  `True`  |
 | <a id="elide_apidocs-java_runtime"></a>java_runtime |  The JDK that runs javadoc. The default follows `--tool_java_runtime_version`.   | <a href="https://bazel.build/concepts/labels">Label</a> | optional |  `"@bazel_tools//tools/jdk:current_java_runtime"`  |
-| <a id="elide_apidocs-javadoc_opts"></a>javadoc_opts |  Additional javadoc and doclet options, after the generated ones. `$(location)` expands labels in `data`.   | List of strings | optional |  `[]`  |
+| <a id="elide_apidocs-javadoc_opts"></a>javadoc_opts |  Additional javadoc and doclet options, after the generated ones. `$(execpath)` expands labels in `data`.   | List of strings | optional |  `[]`  |
 | <a id="elide_apidocs-jvm_flags"></a>jvm_flags |  JVM flags for the javadoc process, such as `-Xmx4g`.   | List of strings | optional |  `[]`  |
 | <a id="elide_apidocs-links"></a>links |  Javadoc sites to link to (`-link`). javadoc downloads each `element-list`, which needs network access in the action; prefer `offline_links`.   | List of strings | optional |  `[]`  |
 | <a id="elide_apidocs-module_name"></a>module_name |  Library name in `api.json` (`--module-name`); defaults to `title`.   | String | optional |  `""`  |

@@ -405,7 +405,7 @@ def register_elide_kotlin_toolchain(
     # deliberately do NOT register).
     define_kt_toolchain(
         name = name + "_base",
-        **kwargs
+        **kwargs,
     )
 
     _elide_kt_toolchain(

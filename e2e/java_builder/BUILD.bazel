@@ -99,7 +99,7 @@ java_library(
 genrule(
     name = "kotlin_only_srcjar",
     outs = ["kotlin_only.srcjar"],
-    cmd = "echo 'package k' > $(@D)/K.kt && $(location @bazel_tools//tools/zip:zipper) c $@ k/K.kt=$(@D)/K.kt",
+    cmd = "echo 'package k' > $(@D)/K.kt && $(execpath @bazel_tools//tools/zip:zipper) c $@ k/K.kt=$(@D)/K.kt",
     tools = ["@bazel_tools//tools/zip:zipper"],
 )
 
