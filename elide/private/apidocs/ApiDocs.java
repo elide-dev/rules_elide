@@ -47,6 +47,7 @@ public final class ApiDocs {
     String docletpath = null;
     List<Path> srcjars = new ArrayList<>();
     List<String> packages = new ArrayList<>();
+    List<String> exactPackages = new ArrayList<>();
     List<String> excludes = new ArrayList<>();
     List<String> extra = new ArrayList<>();
     for (int i = 0; i < args.size(); i++) {
@@ -64,6 +65,8 @@ public final class ApiDocs {
         srcjars.add(Path.of(value));
       } else if (arg.equals("--package")) {
         packages.add(value);
+      } else if (arg.equals("--exact-package")) {
+        exactPackages.add(value);
       } else if (arg.equals("--exclude")) {
         excludes.add(value);
       } else if (arg.equals("--classpath")) {
@@ -101,7 +104,13 @@ public final class ApiDocs {
       javadoc.addAll(List.of("-exclude", String.join(":", excludes)));
     }
     javadoc.addAll(extra);
-    if (packages.isEmpty()) {
+    if (!exactPackages.isEmpty()) {
+      for (String pkg : exactPackages) {
+        if (excludes.stream().noneMatch(e -> pkg.equals(e) || pkg.startsWith(e + "."))) {
+          javadoc.add(pkg);
+        }
+      }
+    } else if (packages.isEmpty()) {
       // Every package with sources; javadoc applies -exclude only to -subpackages.
       for (String pkg : found) {
         if (excludes.stream().noneMatch(e -> pkg.equals(e) || pkg.startsWith(e + "."))) {

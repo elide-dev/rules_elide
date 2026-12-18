@@ -34,7 +34,8 @@ elide_apidocs(
 - **One javadoc run.** javadoc runs once in unnamed-module `-sourcepath` mode, as
   `mx javadoc --unified` does. Module descriptors are dropped, because the doclet
   documents one module. `packages` become `-subpackages`; with no `packages`,
-  every package in the source jars is documented.
+  every package in the source jars is documented. Set `include_subpackages = False`
+  to render exactly the named packages for a Maven Javadoc classifier.
 - **Classpath.** The transitive compile classpath of `deps` is the javadoc
   classpath. Public API that refers to classes that exist only in class jars,
   such as annotation-processor output in the GraalVM Truffle API, resolves.

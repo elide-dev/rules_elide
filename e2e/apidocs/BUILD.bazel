@@ -80,3 +80,11 @@ elide_apidocs(
     title = "Catalogue",
     deps = [":catalogue_elide"],
 )
+
+elide_apidocs(
+    name = "fixture_exact_docs",
+    doclet = "@elide_doclet//:doclet",
+    include_subpackages = False,
+    packages = ["fixture"],
+    deps = [":fixture"],
+)

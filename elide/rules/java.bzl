@@ -34,17 +34,48 @@ _JAVA_TOOLCHAINS = [TOOLCHAIN_TYPE, "@bazel_tools//tools/jdk:toolchain_type"]
 
 def _elide_java_library_impl(ctx):
     output_jar = ctx.actions.declare_file(ctx.label.name + ".jar")
-    compilation = run_javac(ctx, output_jar)
+    instrument = ctx.coverage_instrumented() and ctx.attr.coverage_enabled and ctx.files.srcs
+    classes = ctx.actions.declare_file(ctx.label.name + ".original.jar") if instrument else output_jar
+    compilation = run_javac(ctx, classes)
+    if instrument:
+        toolchain = ctx.toolchains["@bazel_tools//tools/jdk:toolchain_type"].java
+        runtime = toolchain.java_runtime
+        jacoco = toolchain.jacocorunner.executable
+        sources = ctx.actions.declare_file(ctx.label.name + ".coverage-sources")
+        ctx.actions.write(sources, "\n".join([src.path for src in ctx.files.srcs]) + "\n")
+        ctx.actions.run(
+            executable = runtime.java_executable_exec_path,
+            inputs = depset([classes, ctx.file._instrumenter, jacoco, sources], transitive = [runtime.files]),
+            outputs = [output_jar],
+            arguments = [
+                "-cp",
+                ctx.configuration.host_path_separator.join([ctx.file._instrumenter.path, jacoco.path]),
+                "InstrumentCoverage",
+                classes.path,
+                output_jar.path,
+                sources.path,
+            ] + ctx.attr.coverage_exclude_packages,
+            mnemonic = "ElideJavaCoverage",
+        )
     source_jar = pack_source_jar(ctx)
     return [
         make_java_info(ctx, output_jar, source_jar = source_jar, compile_jar_override = compilation.abi_jar, reports = compilation.reports),
         make_elide_info(ctx, getattr(compilation, "classpath_guard", None)),
         compile_output_groups(compilation),
+        coverage_common.instrumented_files_info(
+            ctx,
+            source_attributes = ["srcs"] if ctx.attr.coverage_enabled else [],
+            dependency_attributes = ["deps", "runtime_deps", "exports"],
+            extensions = ["java"],
+        ),
         DefaultInfo(files = depset([output_jar])),
     ]
 
 _LIBRARY_ATTRS = dict(COMMON_LIBRARY_ATTRS)
 _LIBRARY_ATTRS.update(_JAVA_SRCS_ATTR)
+_LIBRARY_ATTRS["coverage_enabled"] = attr.bool(default = True, doc = "Instrument this library during bazel coverage.")
+_LIBRARY_ATTRS["coverage_exclude_packages"] = attr.string_list(doc = "Packages and their subpackages to omit during coverage.")
+_LIBRARY_ATTRS["_instrumenter"] = attr.label(default = "//elide/private:coverage_tool", allow_single_file = True, cfg = "exec")
 _LIBRARY_ATTRS["javac_opts"] = attr.string_list(
     doc = "Flags appended to the `elide javac --` invocation.",
 )

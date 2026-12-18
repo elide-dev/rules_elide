@@ -60,7 +60,7 @@ def _apidocs_impl(ctx):
     args.add("--out", site.path)
     args.add("--archive", archive)
     args.add_all(srcjars, before_each = "--srcjar")
-    args.add_all(ctx.attr.packages, before_each = "--package")
+    args.add_all(ctx.attr.packages, before_each = "--package" if ctx.attr.include_subpackages else "--exact-package")
     args.add_all(ctx.attr.exclude_packages, before_each = "--exclude")
     args.add_joined("--classpath", classpath, join_with = sep, omit_if_empty = True)
     args.add("--doclet", ctx.attr.doclet_class)
@@ -171,6 +171,10 @@ elide_apidocs(
             default = True,
             doc = "Also document the annotation-processor source jars of `deps`, as " +
                   "`mx javadoc` does. When false, generated classes are still on the classpath.",
+        ),
+        "include_subpackages": attr.bool(
+            default = True,
+            doc = "Expand selected packages to include their subpackages. Disable to document only the named packages.",
         ),
         "java_runtime": attr.label(
             default = "@bazel_tools//tools/jdk:current_java_runtime",
