@@ -3,6 +3,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.stream.Collectors;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 import java.util.zip.ZipOutputStream;
@@ -22,7 +23,7 @@ class InstrumentCoverage {
     public static void main(String[] args) throws IOException {
         var instrumenter = new Instrumenter(new OfflineInstrumentationAccessGenerator());
         var excluded = List.of(args).subList(3, args.length).stream()
-                .map(pkg -> pkg.replace('.', '/') + "/").toList();
+                .map(pkg -> pkg.replace('.', '/') + "/").collect(Collectors.toList());
         try (var in = new ZipFile(args[0]);
              var out = new ZipOutputStream(Files.newOutputStream(Path.of(args[1])))) {
             var entries = in.entries();
