@@ -19,7 +19,7 @@ bazel_dep(name = "protobuf", version = "37.0")
 bazel_dep(name = "rules_kotlin", version = "2.4.21")
 
 bazel_dep(name = "stardoc", version = "0.8.1", dev_dependency = True)
-bazel_dep(name = "rules_jvm_external", version = "7.2", dev_dependency = True)
+bazel_dep(name = "rules_jvm_external", version = "7.3", dev_dependency = True)
 
 # Transitively loaded by rules_java/rules_kotlin .bzl; declared so the Stardoc
 # `starlark_doc_extract` targets in //docs can cover it with a bzl_library.
