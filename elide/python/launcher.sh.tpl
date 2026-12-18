@@ -6,7 +6,8 @@ f='@@RUNFILES@@'
 self="$0"
 [[ "$self" = /* ]] || self="$PWD/$self"
 launcher_path='@@LAUNCHER_PATH@@'
-if [[ "$self" = */"$launcher_path" ]]; then
+# bazel run can use the same output path with adjacent runfiles.
+if [[ "$self" = */"$launcher_path" && ! -f "$self.runfiles/$f" && ! -f "$self.runfiles_manifest" ]]; then
   root="${self%/"$launcher_path"}"
   elide="$root/"'@@ELIDE_PATH@@'
 else
