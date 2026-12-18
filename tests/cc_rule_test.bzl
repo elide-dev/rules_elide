@@ -100,7 +100,7 @@ def cc_rule_test_suite(name):
         copts = ["-O2"],
         defines = ["GREETING=42"],
         linkopts = ["-lm"],
-        **common
+        **common,
     )
     _binary_test(name = "binary_test", target_under_test = ":_cc_binary")
     _missing_compiler_test(name = "missing_compiler_test", target_under_test = ":_cc_binary")

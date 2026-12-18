@@ -105,7 +105,7 @@ def apidocs_test_suite(name):
         jar = ":_apidocs_api.jar",
         source_jar = ":_apidocs_api-src.jar",
         generated_source_jar = ":_apidocs_api-gensrc.jar",
-        **common
+        **common,
     )
     _fake_java(name = "_apidocs_no_sources", jar = ":_apidocs_api.jar", **common)
 
@@ -127,9 +127,9 @@ def apidocs_test_suite(name):
             "https://example.com/other/": ":_apidocs_other.list",
         },
         data = [":_apidocs_overview.html"],
-        javadoc_opts = ["-overview", "$(location :_apidocs_overview.html)", "-quiet"],
+        javadoc_opts = ["-overview", "$(execpath :_apidocs_overview.html)", "-quiet"],
         jvm_flags = ["-Xmx2g"],
-        **common
+        **common,
     )
     _apidocs_test(
         name = "apidocs_full_test",
@@ -165,7 +165,7 @@ def apidocs_test_suite(name):
         doclet = ":_apidocs_doclet.jar",
         doclet_class = "com.example.OtherDoclet",
         generated_sources = False,
-        **common
+        **common,
     )
     _apidocs_test(
         name = "apidocs_minimal_test",
@@ -185,7 +185,7 @@ def apidocs_test_suite(name):
         deps = [":_apidocs_api"],
         doclet = ":_apidocs_doclet.jar",
         offline_links = {"https://example.com/": ":_apidocs_two_lists"},
-        **common
+        **common,
     )
     _invalid_test(name = "apidocs_bad_link_test", target_under_test = ":_apidocs_bad_link", message = "must be one element-list file")
 

@@ -144,7 +144,7 @@ elide_apidocs(
     attrs = {
         "data": attr.label_list(
             allow_files = True,
-            doc = "Files that `javadoc_opts` refer to with `$(location)`.",
+            doc = "Files that `javadoc_opts` refer to with `$(execpath)`.",
         ),
         "deps": attr.label_list(
             mandatory = True,
@@ -180,7 +180,7 @@ elide_apidocs(
         ),
         "javadoc_opts": attr.string_list(
             doc = "Additional javadoc and doclet options, after the generated ones. " +
-                  "`$(location)` expands labels in `data`.",
+                  "`$(execpath)` expands labels in `data`.",
         ),
         "jvm_flags": attr.string_list(
             doc = "JVM flags for the javadoc process, such as `-Xmx4g`.",

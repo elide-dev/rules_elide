@@ -344,7 +344,7 @@ def java_rule_test_suite(name):
             srcs = [":_hello_src"],
             testonly = True,
             tags = ["manual"],
-            **attrs
+            **attrs,
         )
         _abi_fallback_test(
             name = "java_abi_" + kind + "_fallback_test",

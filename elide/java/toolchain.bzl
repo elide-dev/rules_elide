@@ -178,7 +178,7 @@ def elide_java_toolchain(
         name = name,
         configuration = configuration,
         toolchain_definition = False,
-        **toolchain_kwargs
+        **toolchain_kwargs,
     )
 
     # Mirrors default_java_toolchain's definitions: one for --java_language_version=<source_version>, and for
