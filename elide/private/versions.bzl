@@ -54,6 +54,7 @@ DEFAULT_CHANNEL = "nightly"
 # Hashes verified 2026-10-18 against GitHub release tag v1.6.0.
 # 1.6.1/1.6.2 release and nightly hashes from GitHub asset digests, 2026-11-04.
 # 1.6.3 release hashes from GitHub asset digests, 2026-11-13.
+# 1.7.0-rc.1 archives verified against release checksums and GitHub asset digests.
 ELIDE_VERSIONS = {
     "1.2.0+20260602": {
         ("linux", "amd64"): "sha256-yIQZwU4nM0SN19Zj2rdikdWBpj9d+fVlJK0d10p3DRA=",
@@ -157,6 +158,12 @@ ELIDE_VERSIONS = {
         ("macos", "arm64"): "sha256-cJuojKZXSr2YjotZHokzQzCCpMvT05X7EDSTwfO1JeU=",
         ("windows", "amd64"): "sha256-53lWiltaJWKUitnBBMJbwRmSB1bLa3WWgsbrxQQOwOE=",
     },
+    "1.7.0-rc.1": {
+        ("linux", "amd64"): "sha256-9saTWdJG6CcyBZtLIcTiuSwGLQxsYdVtI8eTwK/1n6o=",
+        ("linux", "arm64"): "sha256-Ykl4dzFLUCpXMU2cGUPbL+cibDci8l6WNKB2KnRkLpk=",
+        ("macos", "arm64"): "sha256-UQgsbvqWWWN4PFta1SY7SpVWM5IRst/FymE7d+rBpAk=",
+        ("windows", "amd64"): "sha256-YJUh9GlVZm266zunSmlGBXFOBt+tWm/aC4GbI1Zkir0=",
+    },
 }
 
 # Optional Python overlays, matched to the base release; GitHub asset digests.
@@ -203,6 +210,12 @@ PYTHON_VERSIONS = {
         ("macos", "arm64"): "sha256-tx0klzlrolqLVZmfMfNF1ievOC+NfKNuPYJDCoW119w=",
         ("windows", "amd64"): "sha256-/yqr60Q4TRhuBUtv8xXOgMpts9H/63FeI8F8CwXy0k0=",
     },
+    "1.7.0-rc.1": {
+        ("linux", "amd64"): "sha256-XhI4j/EBVeZqcUlV3/nyKYOYUN71tSlI8iJqWnLmqt8=",
+        ("linux", "arm64"): "sha256-Wb5UaFpjJHz5smhM6F2o0sDqSz73NKxddf3Wjq8mIus=",
+        ("macos", "arm64"): "sha256-F3wd2xjFq9yA6QlrnTNLgSjRPbrndM2SXk9JO1WODMk=",
+        ("windows", "amd64"): "sha256-DDc/ArR/jfDQW+UKNM/CvpUSWM3lYkpKnFcgkAAHBSM=",
+    },
 }
 
 # Versions whose GitHub release tag differs from the version string. Nightly tags
@@ -213,6 +226,7 @@ RELEASE_TAGS = {
     "1.6.1": "v1.6.1",
     "1.6.2": "v1.6.2",
     "1.6.3": "v1.6.3",
+    "1.7.0-rc.1": "v1.7.0-rc.1",
 }
 
 def release_tag(version):
