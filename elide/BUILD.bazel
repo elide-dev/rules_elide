@@ -92,6 +92,7 @@ bzl_library(
         "//elide/rules:apidocs",
         "//elide/rules:cc",
         "//elide/rules:format",
+        "//elide/rules:install",
         "//elide/rules:java",
         "//elide/rules:jvm_tools",
         "//elide/rules:kotlin",

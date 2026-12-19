@@ -25,6 +25,7 @@ with the integration limitations described below.
 | Compile Java/Kotlin directly with Elide | `elide_java_*` / `elide_kotlin_*` rules and the quick start below |
 | Keep existing `kt_jvm_*` targets | [KotlinBuilder adapter](docs/kotlin_builder.md), including native ABI, KAPT, and KSP2 |
 | Run ordinary `py_binary` / `py_test` targets on Elide | [Python runtime adapter](docs/python.md); optional matching overlay |
+| Install and relock Maven, npm and PyPI dependencies | [Elide locks and Bazel repositories](docs/dependencies.md) |
 | Check targets, inspect Bazel events and combine SARIF, JUnit and LCOV | [Static analysis and offline reports](docs/elide-1.7.md) |
 | Generate docs, archives, reports, or C bindings | [JVM tools](#jvm-documentation-and-tooling) and [worked examples](docs/examples.md) |
 
@@ -92,6 +93,7 @@ bazel run //:app
 | `elide_kotlin_test`   | `_library` + JUnit Platform launcher                              | [docs/kotlin.md](docs/kotlin.md) |
 | `elide_native_image`  | Native AOT binary from JavaInfo deps (via `elide native-image`)   | [docs/native_image.md](docs/native_image.md) |
 | `elide_cc_binary`     | Hermetic C executable built with Elide's bundled clang/lld/sysroot (Linux) | [docs/c.md](docs/c.md) |
+| `elide_install`, `elide_maven_lock_test` | Resolve packages and verify lock exports | [docs/dependencies.md](docs/dependencies.md) |
 | `elide_check`, `elide_analysis_report`, `elide_check_test` | Read-only SARIF analysis and a separate verdict test | [docs/reports.md](docs/reports.md) |
 | `elide_html_report` | Standalone HTML from check/build SARIF, JUnit XML and LCOV | [docs/reports.md](docs/reports.md) |
 | `elide_format`        | In-place format `.java` (google-java-format) or `.kt` (ktfmt)     | [docs/format.md](docs/format.md) |

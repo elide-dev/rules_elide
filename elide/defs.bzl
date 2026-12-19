@@ -18,6 +18,7 @@ load(
     "//elide/rules:format.bzl",
     _elide_format = "elide_format",
 )
+load("//elide/rules:install.bzl", _elide_install = "elide_install", _elide_maven_lock_test = "elide_maven_lock_test")
 load(
     "//elide/rules:java.bzl",
     _elide_java_binary = "elide_java_binary",
@@ -69,6 +70,8 @@ ElideToolchainInfo = _ElideToolchainInfo
 elide_apidocs = _elide_apidocs
 elide_cc_binary = _elide_cc_binary
 elide_format = _elide_format
+elide_install = _elide_install
+elide_maven_lock_test = _elide_maven_lock_test
 elide_java_binary = _elide_java_binary
 elide_java_library = _elide_java_library
 elide_java_test = _elide_java_test

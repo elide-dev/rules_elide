@@ -1,6 +1,7 @@
 benchmarks
 e2e/apidocs
 e2e/cc
+e2e/dependencies
 e2e/integration
 e2e/java_builder
 e2e/kotlin_builder

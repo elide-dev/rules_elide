@@ -1,0 +1,55 @@
+load("@npm//:defs.bzl", "npm_link_all_packages")
+load("@rules_elide//elide:defs.bzl", "elide_install", "elide_java_binary", "elide_maven_lock_test")
+load("@rules_python//python:defs.bzl", "py_test")
+
+npm_link_all_packages(name = "node_modules")
+
+elide_java_binary(
+    name = "demo",
+    srcs = ["Demo.java"],
+    main_class = "Demo",
+    deps = [
+        "@demo_maven//:junit_junit",
+        "@demo_maven//:org_apache_commons_commons_lang3",
+    ],
+)
+
+py_test(
+    name = "deps_test",
+    srcs = ["deps_test.py"],
+    data = [":node_modules/is-number"],
+    legacy_create_init = 0,
+    deps = ["@demo_pip//idna"],
+)
+
+elide_install(
+    name = "install",
+    ecosystems = [
+        "maven",
+        "npm",
+        "pypi",
+    ],
+    project = "elide.pkl",
+    scanner_pom = True,
+)
+
+elide_maven_lock_test(
+    name = "lock_test",
+    catalog = "elide.versions.toml",
+    lock = ".dev/elide.lock.v2.bin",
+    maven_install = "maven_install.json",
+    project = "elide.pkl",
+    scanner_pom = "elide-maven/pom.xml",
+)
+
+elide_install(
+    name = "relock",
+    ecosystems = [
+        "maven",
+        "npm",
+        "pypi",
+    ],
+    project = "elide.pkl",
+    relock = True,
+    scanner_pom = True,
+)

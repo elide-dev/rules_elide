@@ -4,6 +4,15 @@ These examples point to checked-in workspaces with pinned dependencies. Run the
 commands from the repository root; each subshell selects the correct workspace.
 The verification runner checks artifacts in addition to building targets.
 
+## Regenerate Maven, npm and PyPI locks
+
+```sh
+(cd e2e/dependencies && bazel run //:relock && bazel test //:lock_test)
+```
+
+See [Dependency integration](dependencies.md) for native Bazel consumers,
+the scanner POM and a read-only check of all generated exports.
+
 ## Build an offline quality report
 
 ```sh

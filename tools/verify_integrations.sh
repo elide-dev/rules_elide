@@ -4,7 +4,7 @@ set -euo pipefail
 repo="$(cd "$(dirname "$0")/.." && pwd)"
 suite="${1:-all}"
 if [[ $# -gt 0 ]]; then shift; fi
-case "$suite" in jvm|java_builder|kotlin|python|apidocs|reports|cc|all) ;; *) echo "Usage: $0 [jvm|java_builder|kotlin|python|apidocs|reports|cc|all] [Bazel build options...]" >&2; exit 2 ;; esac
+case "$suite" in jvm|java_builder|kotlin|python|apidocs|dependencies|reports|cc|all) ;; *) echo "Usage: $0 [jvm|java_builder|kotlin|python|apidocs|dependencies|reports|cc|all] [Bazel build options...]" >&2; exit 2 ;; esac
 if [[ "$suite" == jvm || "$suite" == all ]]; then
   (
     cd "$repo/e2e/integration"
@@ -101,6 +101,14 @@ if [[ "$suite" == python || "$suite" == all ]]; then
       exit 1
     fi
     echo "Bazel correctly rejects failing Python tests."
+  )
+fi
+if [[ "$suite" == dependencies || "$suite" == all ]]; then
+  (
+    cd "$repo/e2e/dependencies"
+    bazel run :demo "$@"
+    bazel test :deps_test :lock_test --test_output=errors "$@"
+    bazel run :relock "$@" -- --check
   )
 fi
 if [[ "$suite" == reports || "$suite" == all ]]; then

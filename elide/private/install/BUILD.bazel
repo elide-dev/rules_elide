@@ -1,0 +1,27 @@
+load("@rules_python//python:defs.bzl", "py_binary", "py_test")
+
+py_binary(
+    name = "install",
+    srcs = ["install.py"],
+    legacy_create_init = 0,
+    visibility = ["//elide:__subpackages__"],
+)
+
+py_test(
+    name = "install_test",
+    srcs = [
+        "install.py",
+        "install_test.py",
+    ],
+    legacy_create_init = 0,
+)
+
+py_binary(
+    name = "verify",
+    srcs = [
+        "install.py",
+        "verify.py",
+    ],
+    legacy_create_init = 0,
+    visibility = ["//elide:__subpackages__"],
+)
