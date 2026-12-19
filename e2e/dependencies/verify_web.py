@@ -11,6 +11,11 @@ assert {"../app.ts", "../math.ts", "../node_modules/is-number/index.js"} <= set(
     sources
 ), sources
 assert (bundle / "app.js").stat().st_size
+library = Path("bazel-bin/library.dist")
+assert "double(value: number): number" in (library / "math.d.ts").read_text()
+for suffix in ["js", "cjs", "iife.js"]:
+    assert (library / f"math.{suffix}").stat().st_size
+assert "is-number" in (library / "math.js").read_text()
 xml = ET.parse("bazel-testlogs/web_test/test.xml")
 assert any(case.get("name") == "double" for case in xml.iter("testcase"))
 coverage = Path("bazel-out/_coverage/_coverage_report.dat").read_text()

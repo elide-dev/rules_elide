@@ -78,6 +78,8 @@ def build(root, workspace, remote, index):
         print(index, name, a["targetLabel"], runner)
         if not a["cacheable"] or not a["remoteCacheable"]:
             raise AssertionError(f"{name} is not cacheable")
+        if not remote and index == 1 and a["cacheHit"]:
+            raise AssertionError(f"Expected cold execution of {name}")
         if index == 2 and (
             not a["cacheHit"] or ("remote" if remote else "disk") not in runner.lower()
         ):
@@ -110,7 +112,13 @@ def build(root, workspace, remote, index):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument(
+        "--cold",
+        action="store_true",
+        help="Rebuild locally with a second empty cache and compare output digests.",
+    )
+    modes.add_argument(
         "--remote",
         action="store_true",
         help="Use the configured BuildBuddy executor and cache.",
@@ -131,9 +139,17 @@ def main():
             module.read_text().replace('"../.."', json.dumps(str(FIXTURE.parents[1])))
         )
         first = build(root, workspace, args.remote, 1)
-        second = build(root, workspace, args.remote, 2)
+        if args.cold:
+            other = root / "cold"
+            other.mkdir()
+            second = build(other, workspace, False, 1)
+        else:
+            second = build(root, workspace, args.remote, 2)
         if first != second:
-            raise AssertionError("Restored output names or contents differ")
+            changed = sorted(
+                k for k in first.keys() | second.keys() if first.get(k) != second.get(k)
+            )
+            raise AssertionError(f"Output names or contents differ: {changed}")
         print(f"Verified {len(first)} artifacts from independent Bazel output bases.")
 
 

@@ -13,7 +13,8 @@ renders HTML, packages Javadoc and bundles TypeScript. It uses two separate
 output bases. The second build must report a cache hit from the selected
 backend for every Elide action. It compares SHA-256 digests and paths for
 the downloaded artifacts. A warm cache is valid for the first build.
-Use separate uncached runs to investigate nondeterministic producers.
+Run `python3 tools/verify_cache.py --cold` to compare two local executions
+with separate empty caches. This mode also rejects unexpected hits.
 
 The fixture selects Linux x86_64 for execution and target platforms and
 keeps the actual host platform. The executor image is pinned by digest

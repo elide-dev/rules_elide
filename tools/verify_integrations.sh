@@ -113,7 +113,7 @@ if [[ "$suite" == dependencies || "$suite" == all ]]; then
     done
     bazel run :demo "$@"
     bazel run :web_app "$@" | grep -Fx 42
-    bazel coverage :web_test :bundle --combined_report=lcov --remote_download_outputs=all "$@"
+    bazel coverage :web_test :bundle :library --combined_report=lcov --remote_download_outputs=all "$@"
     python3 verify_web.py
     bazel test :deps_test :lock_test --test_output=errors "$@"
     bazel run :relock "$@" -- --check

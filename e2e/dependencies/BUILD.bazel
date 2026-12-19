@@ -108,3 +108,17 @@ elide_sbom(
     lock = ".dev/elide.lock.v2.bin",
     project = "elide.pkl",
 )
+
+elide_js_bundle(
+    name = "library",
+    additional_formats = [
+        "cjs",
+        "iife",
+    ],
+    declarations = True,
+    entry_point = "math.ts",
+    global_name = "DemoMath",
+    library = True,
+    minify = False,
+    deps = [":math"],
+)

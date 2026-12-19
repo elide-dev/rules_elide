@@ -195,3 +195,25 @@ Declare additional configuration or imported assets with `data`. Programs
 that write into this temporary project should expect those files to be
 discarded on exit. TypeScript execution strips types. Use a separate
 type checker when a semantic gate is required.
+
+## Package a TypeScript library
+
+```starlark
+load("@rules_elide//elide:defs.bzl", "elide_js_bundle")
+
+elide_js_bundle(
+    name = "library",
+    entry_point = "math.ts",
+    library = True,
+    declarations = True,
+    additional_formats = ["cjs", "iife"],
+    global_name = "DemoMath",
+    minify = False,
+    deps = [":math"],
+)
+```
+
+Build `:library` to collect ESM, CommonJS, IIFE and TypeScript declarations
+in `bazel-bin/library.dist`. The default format is ESM. Library mode leaves
+package imports external. Supply an IIFE global name when requesting that
+format. Declaration generation does not verify type correctness.

@@ -54,6 +54,22 @@ def _bundle(ctx):
     entries = [ctx.file.entry_point]
     inputs = depset(entries, transitive = [_inputs(ctx)])
     options = ["--format=" + ctx.attr.format, "--platform=" + ctx.attr.platform, "--sourcemap=" + ctx.attr.sourcemap, "--minify" if ctx.attr.minify else "--no-minify"]
+    formats = [ctx.attr.format] + ctx.attr.additional_formats
+    if any([f not in ["esm", "cjs", "iife"] for f in formats]) or len(depset(formats).to_list()) != len(formats):
+        fail("Expected distinct esm, cjs or iife formats")
+    if ctx.attr.library:
+        options.append("--lib")
+        options.extend(["--format=" + f for f in ctx.attr.additional_formats])
+        if "iife" in formats and not ctx.attr.global_name:
+            fail("An IIFE library requires global_name")
+        if ctx.attr.global_name:
+            options.append("--name=" + ctx.attr.global_name)
+        if ctx.attr.declarations:
+            if ctx.file.entry_point.extension not in ["ts", "tsx", "mts", "cts"]:
+                fail("Declaration output requires a TypeScript entry point")
+            options.append("--types")
+    elif ctx.attr.additional_formats or ctx.attr.global_name or ctx.attr.declarations:
+        fail("additional_formats, global_name and declarations require library = True")
     options.extend(["--external=" + name for name in ctx.attr.external])
     options.extend(["--define=" + key + "=" + ctx.attr.defines[key] for key in sorted(ctx.attr.defines)])
     manifest = _plan(ctx, inputs, "bundle", entries, options)
@@ -77,6 +93,10 @@ elide_js_bundle = rule(
         _COMMON,
         entry_point = _ENTRY,
         _driver = _DRIVER,
+        library = attr.bool(doc = "Bundle a library, leaving package dependencies as imports."),
+        additional_formats = attr.string_list(doc = "Extra library formats alongside format. Choose distinct esm, cjs or iife values."),
+        global_name = attr.string(doc = "Global name for an IIFE library."),
+        declarations = attr.bool(doc = "Emit TypeScript .d.ts files for a library. This does not check types."),
         format = attr.string(values = ["esm", "cjs", "iife"], default = "esm", doc = "Output module format."),
         platform = attr.string(values = ["browser", "node", "neutral"], default = "browser", doc = "Import resolution platform."),
         minify = attr.bool(default = True, doc = "Minify the output."),

@@ -90,6 +90,10 @@ def main():
         if mode == "test":
             test_results(work, root, coverage, result.returncode)
         if mode == "bundle" and result.returncode == 0:
+            if "--types" in plan["options"] and not any(
+                (root / "dist").rglob("*.d.ts")
+            ):
+                raise ValueError("Elide omitted the requested TypeScript declarations")
             shutil.copytree(root / "dist", sys.argv[3], dirs_exist_ok=True)
         return result.returncode
 
