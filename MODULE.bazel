@@ -12,7 +12,14 @@ bazel_dep(name = "platforms", version = "1.1.0")
 bazel_dep(name = "bazel_skylib", version = "1.9.2")
 bazel_dep(name = "rules_python", version = "2.5.2")
 bazel_dep(name = "rules_java", version = "10.0.0")
-bazel_dep(name = "protobuf", version = "37.0")
+# A floor, not a pin: consumers resolve their own protobuf. Keep it at 36.2.
+# protobuf 37.0 declares a crate universe through crate_universe:extensions.bzl
+# under the default name `crates`, and rules_rust refuses two universes of one
+# name, so 37.0 breaks every consumer whose own universe is named `crates`.
+# Only a root module can override protobuf's usage, so a dependency must not
+# force 37.0. 36.2 declares its universe through extension.bzl, which does
+# not collide.
+bazel_dep(name = "protobuf", version = "36.2")
 
 # Needed by //elide/kotlin:toolchain.bzl, which wraps a stock rules_kotlin
 # toolchain (via define_kt_toolchain) and swaps in the Elide KotlinBuilder shim.
