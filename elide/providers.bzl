@@ -32,6 +32,7 @@ ElideInfo = provider(
 ElideReportInfo = provider(
     doc = "Machine-readable check result and its independently enforceable verdict.",
     fields = {
+        "junit": "File. Per-target and per-analyzer JUnit cases for the verdict test.",
         "sarif": "File. SARIF 2.1.0 findings with workspace-relative locations.",
         "status": "File. Zero for a passing check, one for findings at the threshold.",
     },

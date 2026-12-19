@@ -4,9 +4,11 @@
 import argparse
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from urllib.parse import quote, unquote
@@ -17,6 +19,51 @@ ENGINES = {
     "javascript": ("oxfmt", "oxlint"),
     "typescript": ("oxfmt", "oxlint"),
 }
+
+
+def fails(item, threshold):
+    level = item.get("level", "warning")
+    return level == "error" or (threshold == "warning" and level == "warning")
+
+
+def junit(report, threshold):
+    """Keep each target and analyzer visible in Bazel test consumers."""
+    suite = ET.Element(
+        "testsuite", name="Elide", tests=str(len(report["runs"])), errors="0"
+    )
+    failures = 0
+    for run in report["runs"]:
+        props = run["properties"]
+        name = " · ".join(
+            [
+                run["tool"]["driver"]["name"],
+                props["elideLanguage"],
+                props["elideCategories"],
+            ]
+        )
+        case = ET.SubElement(
+            suite, "testcase", classname=props["bazelTarget"], name=name
+        )
+        messages = []
+        for item in run["results"]:
+            if not fails(item, threshold):
+                continue
+            locations = item.get("locations") or [{}]
+            loc = locations[0].get("physicalLocation", {})
+            path = unquote(loc.get("artifactLocation", {}).get("uri", ""))
+            line = loc.get("region", {}).get("startLine")
+            where = f"{path}:{line}" if line else path
+            messages.append(
+                f"{where} {item.get('ruleId', '')}: {item['message']['text']}".strip()
+            )
+        if messages:
+            failures += 1
+            ET.SubElement(case, "failure", message=messages[0]).text = "\n".join(
+                messages
+            )
+    suite.set("failures", str(failures))
+    text = ET.tostring(suite, encoding="unicode")
+    return re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]", "�", text) + "\n"
 
 
 def normalize(report, root, files, expected, code, threshold):
@@ -53,10 +100,7 @@ def normalize(report, root, files, expected, code, threshold):
                         raise ValueError(f"Undeclared diagnostic path {artifact}")
                 pending.extend(item.values())
         for result in run["results"]:
-            level = result.get("level", "warning")
-            failed |= level == "error" or (
-                threshold == "warning" and level == "warning"
-            )
+            failed |= fails(result, threshold)
     if expected - engines:
         raise ValueError(f"Missing check engines {sorted(expected - engines)}")
     if code != int(failed):
@@ -117,16 +161,14 @@ def merge(paths, threshold):
             raise ValueError(f"Invalid check report {path}")
         for run in report["runs"]:
             for item in run["results"]:
-                level = item.get("level", "warning")
-                failed |= level == "error" or (
-                    threshold == "warning" and level == "warning"
-                )
+                failed |= fails(item, threshold)
             runs.append(run)
     return {"version": "2.1.0", "runs": runs}, int(failed)
 
 
 def main():
     parser = argparse.ArgumentParser()
+    parser.add_argument("--junit", type=Path)
     parser.add_argument("--merge", action="append", type=Path)
     parser.add_argument("--jar", action="append", type=Path, default=[])
     parser.add_argument("--label")
@@ -148,6 +190,8 @@ def main():
         args.sarif.write_text(
             json.dumps(report, sort_keys=True, indent=2) + "\n", encoding="utf-8"
         )
+        if args.junit:
+            args.junit.write_text(junit(report, args.fail_on), encoding="utf-8")
         args.status.write_text(f"{code}\n", encoding="ascii")
         return
     expected = {
@@ -222,11 +266,17 @@ def main():
         raw = output.read_text(encoding="utf-8")
         report = jvm_report(raw, args.lang) if args.jvm else json.loads(raw)
         for run in report["runs"]:
-            run.setdefault("properties", {})["bazelTarget"] = args.label
+            run.setdefault("properties", {}).update(
+                bazelTarget=args.label,
+                elideCategories=args.only,
+                elideLanguage=args.lang,
+            )
         args.sarif.write_text(
             normalize(report, root, files, expected, result.returncode, args.fail_on),
             encoding="utf-8",
         )
+        if args.junit:
+            args.junit.write_text(junit(report, args.fail_on), encoding="utf-8")
         args.status.write_text(f"{result.returncode}\n", encoding="ascii")
 
 

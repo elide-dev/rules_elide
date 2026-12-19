@@ -28,6 +28,13 @@ the threshold. Building the report first makes it available even when the
 test fails. The test reads the same action's verdict and prints the SARIF
 on failure. It does not invoke Elide again.
 
+Each analyzer run becomes a JUnit test case under the original Bazel target.
+The case name includes the engine, language and selected categories. Failures
+report the source, line, rule and message. Bazel publishes this XML as
+`test.xml` alongside the SARIF test attachment. To request the same XML
+without running the test, use `bazel build :quality --output_groups=elide_junit`.
+The output group is available on `elide_check` and `elide_analysis_report`.
+
 - The default categories are formatting and lint. The default threshold is
   `error`. Java and Kotlin support opt-in `types` for self-contained sources.
   Use separate targets for Java and Kotlin. Dependency classpaths and annotation

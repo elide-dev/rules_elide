@@ -21,6 +21,9 @@ def _register_check(ctx, stem, srcs, data, only, fail_on, classpath, category):
     sarif = ctx.actions.declare_file(stem + ".sarif")
     status = ctx.actions.declare_file(stem + ".status")
     args = ctx.actions.args()
+    junit = ctx.actions.declare_file(stem + ".junit.xml") if category == "check" else None
+    if junit:
+        args.add("--junit", junit)
     args.add("--binary", tool.binary)
     args.add("--sarif", sarif)
     args.add("--status", status)
@@ -45,17 +48,17 @@ def _register_check(ctx, stem, srcs, data, only, fail_on, classpath, category):
         executable = ctx.attr._driver[DefaultInfo].files_to_run,
         arguments = [args],
         inputs = depset(srcs + data, transitive = [tool.compile_tool_files, classpath]),
-        outputs = [sarif, status],
+        outputs = [sarif, status] + ([junit] if junit else []),
         mnemonic = {"check": "ElideCheck", "fmt": "ElideFormatCheck", "lint": "ElideLint", "types": "ElideTypeCheck"}[category],
         progress_message = "Elide " + category + " %{label}",
     )
-    return ElideReportInfo(sarif = sarif, status = status)
+    return ElideReportInfo(sarif = sarif, status = status, junit = junit)
 
 def _check_impl(ctx):
     info = _register_check(ctx, ctx.label.name, ctx.files.srcs, ctx.files.data, ctx.attr.only, ctx.attr.fail_on, depset(), "check")
     return [
         DefaultInfo(files = depset([info.sarif])),
-        OutputGroupInfo(sarif = depset([info.sarif]), elide_sarif = depset([info.sarif]), status = depset([info.status])),
+        OutputGroupInfo(elide_junit = depset([info.junit]), sarif = depset([info.sarif]), elide_sarif = depset([info.sarif]), status = depset([info.status])),
         info,
     ]
 
@@ -143,7 +146,9 @@ def _analysis_impl(ctx):
     reports = depset(transitive = sources)
     sarif = ctx.actions.declare_file(ctx.label.name + ".sarif")
     status = ctx.actions.declare_file(ctx.label.name + ".status")
+    junit = ctx.actions.declare_file(ctx.label.name + ".junit.xml")
     args = ctx.actions.args()
+    args.add("--junit", junit)
     args.add("--sarif", sarif)
     args.add("--status", status)
     args.add("--fail-on", ctx.attr.fail_on)
@@ -153,15 +158,15 @@ def _analysis_impl(ctx):
     ctx.actions.run(
         executable = ctx.attr._driver[DefaultInfo].files_to_run,
         inputs = reports,
-        outputs = [sarif, status],
+        outputs = [sarif, status, junit],
         arguments = [args],
         mnemonic = "ElideMergeSarif",
         progress_message = "Combining SARIF for %{label}",
     )
     return [
         DefaultInfo(files = depset([sarif])),
-        ElideReportInfo(sarif = sarif, status = status),
-        OutputGroupInfo(sarif = depset([sarif]), status = depset([status]), elide_sarif = reports),
+        ElideReportInfo(sarif = sarif, status = status, junit = junit),
+        OutputGroupInfo(elide_junit = depset([junit]), sarif = depset([sarif]), status = depset([status]), elide_sarif = reports),
     ]
 
 elide_analysis_report = rule(
@@ -179,6 +184,7 @@ elide_analysis_report = rule(
 
 def _check_test_impl(ctx):
     info = ctx.attr.check[ElideReportInfo]
+    junit = getattr(info, "junit", None)
     script = ctx.actions.declare_file(ctx.label.name + ".sh")
     ctx.actions.write(
         output = script,
@@ -187,15 +193,18 @@ set -eu
 if [ -n "${{TEST_UNDECLARED_OUTPUTS_DIR:-}}" ]; then
     cp {sarif} "$TEST_UNDECLARED_OUTPUTS_DIR/check.sarif"
 fi
+if [ -n "${{XML_OUTPUT_FILE:-}}" ]; then
+    {copy_junit}
+fi
 read -r status < {status}
 if [ "$status" != 0 ]; then
     cat {sarif} >&2
     exit 1
 fi
-""".format(status = shell.quote(info.status.short_path), sarif = shell.quote(info.sarif.short_path)),
+""".format(copy_junit = 'cp {} "$XML_OUTPUT_FILE"'.format(shell.quote(junit.short_path)) if junit else ":", status = shell.quote(info.status.short_path), sarif = shell.quote(info.sarif.short_path)),
         is_executable = True,
     )
-    return [DefaultInfo(executable = script, runfiles = ctx.runfiles(files = [info.sarif, info.status]))]
+    return [DefaultInfo(executable = script, runfiles = ctx.runfiles(files = [info.sarif, info.status] + ([junit] if junit else [])))]
 
 elide_check_test = rule(
     implementation = _check_test_impl,

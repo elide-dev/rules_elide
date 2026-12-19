@@ -3,6 +3,7 @@
 
 import json
 import sys
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from zipfile import ZipFile
 
@@ -70,4 +71,17 @@ if len(sys.argv) > 1:
         if a["label"] == "//:findings_test"
     )
     assert "compiler.err" in (folder / "page.html").read_text()
-    print("Verified BEP test results and attached SARIF.")
+    cases = ET.parse("bazel-testlogs/findings_test/test.xml").findall(".//testcase")
+    assert len(cases) == 2 and all(c.get("classname") == "//:findings" for c in cases)
+    assert any(
+        "Bad.java:1" in c.find("failure").get("message")
+        for c in cases
+        if c.find("failure") is not None
+    )
+    direct = ET.parse("bazel-testlogs/direct_test/test.xml").find(".//testcase")
+    assert (
+        direct.get("classname") == "//:consumer"
+        and direct.get("name") == "javac · java · types"
+    )
+    assert direct.find("failure") is None
+    print("Verified BEP test results, per-engine JUnit and attached SARIF.")

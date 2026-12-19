@@ -828,7 +828,7 @@ Elide-specific metadata emitted by rules_elide build rules.
 <pre>
 load("@rules_elide//elide:defs.bzl", "ElideReportInfo")
 
-ElideReportInfo(<a href="#ElideReportInfo-sarif">sarif</a>, <a href="#ElideReportInfo-status">status</a>)
+ElideReportInfo(<a href="#ElideReportInfo-junit">junit</a>, <a href="#ElideReportInfo-sarif">sarif</a>, <a href="#ElideReportInfo-status">status</a>)
 </pre>
 
 Machine-readable check result and its independently enforceable verdict.
@@ -837,6 +837,7 @@ Machine-readable check result and its independently enforceable verdict.
 
 | Name  | Description |
 | :------------- | :------------- |
+| <a id="ElideReportInfo-junit"></a>junit |  File. Per-target and per-analyzer JUnit cases for the verdict test.    |
 | <a id="ElideReportInfo-sarif"></a>sarif |  File. SARIF 2.1.0 findings with workspace-relative locations.    |
 | <a id="ElideReportInfo-status"></a>status |  File. Zero for a passing check, one for findings at the threshold.    |
 

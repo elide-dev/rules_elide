@@ -60,7 +60,7 @@ def jvm_tools_test_suite(name):
     elide_kapt(name = "_kapt", srcs = [":_tool_Doc.java"], processor_jars = [":_tool_processor.jar"], processors = ["example.P"], processor_options = {"name": "Generated"}, **common)
     elide_ksp(name = "_ksp", srcs = [":_tool_Doc.java"], processor_jars = [":_tool_processor.jar"], **common)
     cases = [
-        ("check", "ElideCheck", ["--only", "types", "--lang", "java", "--fail-on", "warning"], ["Doc.java"], [".sarif", ".status"]),
+        ("check", "ElideCheck", ["--only", "types", "--lang", "java", "--fail-on", "warning"], ["Doc.java"], [".sarif", ".status", ".junit.xml"]),
         ("report", "ElideHtmlReport", ["--check", "--output"], ["_check.sarif"], [".html"]),
         ("doc", "ElideJavadoc", ["--theme", "elide", "-notimestamp"], ["Doc.java"], ["-javadoc.jar", "_html"]),
         ("archive", "ElideJar", ["--date=1980-01-01T00:00:02Z", "Doc.java"], ["Doc.java"], [".jar"]),
