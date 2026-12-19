@@ -12,13 +12,28 @@ from tempfile import TemporaryDirectory
 
 
 def stage(root, files):
+    # Bazel's sandbox and runfiles also use symlinks. Only reconstruct
+    # aliases whose package store target is itself a declared input.
+    stores = {}
+    for name, path in files.items():
+        if ".aspect_rules_js" in Path(name).parts and Path(path).is_dir():
+            actual = Path(path).resolve(strict=True)
+            if actual.as_posix().endswith("/" + name):
+                stores[actual] = name
     for name, path in files.items():
         if Path(name).is_absolute() or ".." in Path(name).parts:
             raise ValueError(f"Invalid workspace path {name}")
         dest = root / name
         dest.parent.mkdir(parents=True, exist_ok=True)
         if Path(path).is_dir():
-            shutil.copytree(path, dest)
+            target = stores.get(Path(path).resolve(strict=True))
+            if target and target != name:
+                dest.symlink_to(
+                    os.path.relpath(root / target, dest.parent),
+                    target_is_directory=True,
+                )
+            else:
+                shutil.copytree(path, dest)
         else:
             shutil.copyfile(path, dest)
 

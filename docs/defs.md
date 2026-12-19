@@ -978,8 +978,8 @@ Export an Elide project lock inventory as CycloneDX or SPDX JSON without install
 load("@rules_elide//elide:defs.bzl", "elide_toolchain")
 
 elide_toolchain(<a href="#elide_toolchain-name">name</a>, <a href="#elide_toolchain-binary">binary</a>, <a href="#elide_toolchain-bundled_java_files">bundled_java_files</a>, <a href="#elide_toolchain-cc_compiler">cc_compiler</a>, <a href="#elide_toolchain-cc_tool_files">cc_tool_files</a>, <a href="#elide_toolchain-compile_tool_files">compile_tool_files</a>,
-                <a href="#elide_toolchain-jextract_tool_files">jextract_tool_files</a>, <a href="#elide_toolchain-kotlin_stdlib">kotlin_stdlib</a>, <a href="#elide_toolchain-python_tool_files">python_tool_files</a>, <a href="#elide_toolchain-tool_files">tool_files</a>,
-                <a href="#elide_toolchain-unified_compile_tool_files">unified_compile_tool_files</a>, <a href="#elide_toolchain-version">version</a>, <a href="#elide_toolchain-web_tool_files">web_tool_files</a>)
+                <a href="#elide_toolchain-javadoc_mode">javadoc_mode</a>, <a href="#elide_toolchain-jextract_tool_files">jextract_tool_files</a>, <a href="#elide_toolchain-kotlin_stdlib">kotlin_stdlib</a>, <a href="#elide_toolchain-python_tool_files">python_tool_files</a>,
+                <a href="#elide_toolchain-runtime_tool_files">runtime_tool_files</a>, <a href="#elide_toolchain-tool_files">tool_files</a>, <a href="#elide_toolchain-unified_compile_tool_files">unified_compile_tool_files</a>, <a href="#elide_toolchain-version">version</a>, <a href="#elide_toolchain-web_tool_files">web_tool_files</a>)
 </pre>
 
 
@@ -995,9 +995,11 @@ elide_toolchain(<a href="#elide_toolchain-name">name</a>, <a href="#elide_toolch
 | <a id="elide_toolchain-cc_compiler"></a>cc_compiler |  At most one file: the bundled clang driver used by elide_cc_binary. Downloaded toolchains use elide_cc_compiler, which is empty when the distribution has no LLVM toolchain.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
 | <a id="elide_toolchain-cc_tool_files"></a>cc_tool_files |  Inputs for C compile/link actions (lld, clang resource headers, runtimes, sysroot). Downloaded toolchains use elide_cc_files.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
 | <a id="elide_toolchain-compile_tool_files"></a>compile_tool_files |  Inputs for JVM compile actions (javac, kotlinc, jar). Should reference the elide_compile_files filegroup.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
+| <a id="elide_toolchain-javadoc_mode"></a>javadoc_mode |  Detect bundled doclet resources or select the CLI renderer flag explicitly.   | String | optional |  `"auto"`  |
 | <a id="elide_toolchain-jextract_tool_files"></a>jextract_tool_files |  Additional inputs for C binding generation, including LLVM. Combined with compile_tool_files; downloaded toolchains use elide_jextract_files.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
 | <a id="elide_toolchain-kotlin_stdlib"></a>kotlin_stdlib |  Kotlin stdlib jars bundled with this Elide release (from kotlin_stdlib_jars filegroup).   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
 | <a id="elide_toolchain-python_tool_files"></a>python_tool_files |  Python runtime inputs from the elide_python_files filegroup. Include these when running Python through the toolchain binary.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
+| <a id="elide_toolchain-runtime_tool_files"></a>runtime_tool_files |  JVM and formatter runtime inputs. Defaults to tool_files plus compile_tool_files.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
 | <a id="elide_toolchain-tool_files"></a>tool_files |  Inputs for native-image actions (includes lib/svm, include/). Should reference the elide_native_image_files filegroup.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
 | <a id="elide_toolchain-unified_compile_tool_files"></a>unified_compile_tool_files |  Distribution inputs for the in-process unified JVM compiler. Defaults to compile_tool_files.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
 | <a id="elide_toolchain-version"></a>version |  Semantic version of the elide binary.   | String | required |  |
@@ -1075,8 +1077,9 @@ Machine-readable check result and its independently enforceable verdict.
 load("@rules_elide//elide:defs.bzl", "ElideToolchainInfo")
 
 ElideToolchainInfo(<a href="#ElideToolchainInfo-binary">binary</a>, <a href="#ElideToolchainInfo-bundled_java">bundled_java</a>, <a href="#ElideToolchainInfo-cc_compiler">cc_compiler</a>, <a href="#ElideToolchainInfo-cc_tool_files">cc_tool_files</a>, <a href="#ElideToolchainInfo-compile_tool_files">compile_tool_files</a>,
-                   <a href="#ElideToolchainInfo-jextract_tool_files">jextract_tool_files</a>, <a href="#ElideToolchainInfo-kotlin_stdlib_jars">kotlin_stdlib_jars</a>, <a href="#ElideToolchainInfo-python_tool_files">python_tool_files</a>, <a href="#ElideToolchainInfo-tool_files">tool_files</a>,
-                   <a href="#ElideToolchainInfo-unified_compile_tool_files">unified_compile_tool_files</a>, <a href="#ElideToolchainInfo-version">version</a>, <a href="#ElideToolchainInfo-web_tool_files">web_tool_files</a>)
+                   <a href="#ElideToolchainInfo-javadoc_doclet">javadoc_doclet</a>, <a href="#ElideToolchainInfo-jextract_tool_files">jextract_tool_files</a>, <a href="#ElideToolchainInfo-kotlin_stdlib_jars">kotlin_stdlib_jars</a>, <a href="#ElideToolchainInfo-python_tool_files">python_tool_files</a>,
+                   <a href="#ElideToolchainInfo-runtime_tool_files">runtime_tool_files</a>, <a href="#ElideToolchainInfo-tool_files">tool_files</a>, <a href="#ElideToolchainInfo-unified_compile_tool_files">unified_compile_tool_files</a>, <a href="#ElideToolchainInfo-version">version</a>,
+                   <a href="#ElideToolchainInfo-web_tool_files">web_tool_files</a>)
 </pre>
 
 Resolved Elide toolchain information.
@@ -1090,9 +1093,11 @@ Resolved Elide toolchain information.
 | <a id="ElideToolchainInfo-cc_compiler"></a>cc_compiler |  File or None. Bundled LLVM clang driver for C compile/link actions, if the distribution has one.    |
 | <a id="ElideToolchainInfo-cc_tool_files"></a>cc_tool_files |  depset[File]. Inputs for C compile/link actions: clang, lld, resource headers, runtimes, and sysroot.    |
 | <a id="ElideToolchainInfo-compile_tool_files"></a>compile_tool_files |  depset[File]. Inputs for JVM compile actions (javac, kotlinc, jar). Excludes LLVM and native-image-only subtrees (lib/llvm, lib/static, lib/svm, lib/truffle, doc).    |
+| <a id="ElideToolchainInfo-javadoc_doclet"></a>javadoc_doclet |  bool. Javadoc supports the --doclet selector.    |
 | <a id="ElideToolchainInfo-jextract_tool_files"></a>jextract_tool_files |  depset[File]. JVM tools plus LLVM inputs needed for C binding generation.    |
 | <a id="ElideToolchainInfo-kotlin_stdlib_jars"></a>kotlin_stdlib_jars |  depset[File]. Kotlin stdlib jar(s) bundled with this Elide release.    |
 | <a id="ElideToolchainInfo-python_tool_files"></a>python_tool_files |  depset[File]. Python runtime inputs, including resources and component markers.    |
+| <a id="ElideToolchainInfo-runtime_tool_files"></a>runtime_tool_files |  depset[File]. JVM launcher and formatter runtime inputs.    |
 | <a id="ElideToolchainInfo-tool_files"></a>tool_files |  depset[File]. Inputs for native-image actions (includes lib/svm, include/).    |
 | <a id="ElideToolchainInfo-unified_compile_tool_files"></a>unified_compile_tool_files |  depset[File]. Distribution inputs for the unified JVM compiler.    |
 | <a id="ElideToolchainInfo-version"></a>version |  string. Semantic version of the elide binary.    |

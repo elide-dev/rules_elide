@@ -1,5 +1,5 @@
 load("@npm//:defs.bzl", "npm_link_all_packages")
-load("@rules_elide//elide:defs.bzl", "elide_cc_object", "elide_install", "elide_java_binary", "elide_js_binary", "elide_js_bundle", "elide_js_library", "elide_js_test", "elide_maven_lock_test", "elide_native_image", "elide_sbom")
+load("@rules_elide//elide:defs.bzl", "elide_analysis_report", "elide_cc_object", "elide_install", "elide_java_binary", "elide_js_binary", "elide_js_bundle", "elide_js_library", "elide_js_test", "elide_maven_lock_test", "elide_native_image", "elide_sbom")
 load("@rules_python//python:defs.bzl", "py_test")
 
 npm_link_all_packages(name = "node_modules")
@@ -17,7 +17,7 @@ elide_java_binary(
 py_test(
     name = "deps_test",
     srcs = ["deps_test.py"],
-    data = [":node_modules/is-number"],
+    data = [":node_modules/is-odd"],
     legacy_create_init = 0,
     deps = ["@demo_pip//idna"],
 )
@@ -68,11 +68,12 @@ elide_native_image(
 elide_js_library(
     name = "math",
     srcs = ["math.ts"],
-    npm = [":node_modules/is-number"],
+    npm = [":node_modules/is-odd"],
 )
 
 elide_js_binary(
     name = "web_app",
+    data = [".oxlintrc.json"],
     entry_point = "app.ts",
     deps = [":math"],
 )
@@ -121,4 +122,10 @@ elide_js_bundle(
     library = True,
     minify = False,
     deps = [":math"],
+)
+
+elide_analysis_report(
+    name = "configured_lint",
+    only = ["lint"],
+    targets = [":web_app"],
 )

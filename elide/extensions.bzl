@@ -23,6 +23,7 @@ _use = tag_class(
                   "with `url_template`; ignored when `local_path` is set. Only the " +
                   "platforms listed here get a toolchain.",
         ),
+        "javadoc_mode": attr.string(default = "auto", values = ["auto", "theme", "doclet"], doc = "Override Javadoc renderer flag detection for local or custom distributions."),
         "local_path": attr.string(
             doc = "Absolute path to an already-extracted Elide distribution " +
                   "(contains bin/elide, lib/, ...). When set, the host-platform " +
@@ -117,6 +118,7 @@ def _wire_use(ctx, t):
         elide_toolchains_hub(
             name = "elide_toolchains",
             version = t.version or "local",
+            javadoc_mode = t.javadoc_mode,
             repo_prefix = prefix,
             platforms = [key],
         )
@@ -152,6 +154,7 @@ def _wire_use(ctx, t):
     elide_toolchains_hub(
         name = "elide_toolchains",
         version = t.version or "custom",
+        javadoc_mode = t.javadoc_mode,
         repo_prefix = prefix,
         platforms = plats,
     )

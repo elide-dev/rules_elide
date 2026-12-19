@@ -3,6 +3,7 @@
 
 import argparse
 import json
+import re
 import xml.etree.ElementTree as ET
 from html import escape
 from pathlib import Path
@@ -26,6 +27,45 @@ strong{color:var(--bad)}code{font-size:.88rem}td:last-child{white-space:pre-wrap
 </style></head><body><h1>Elide reports</h1>"""
 
 
+def descriptor(tool, item, notification=False):
+    ref = item.get("descriptor" if notification else "rule", {})
+    component = ref.get("toolComponent", {})
+    driver = tool["driver"]
+    if component.get("index", -1) >= 0:
+        driver = tool["extensions"][component["index"]]
+    elif component.get("name"):
+        driver = next(
+            (t for t in tool.get("extensions", []) if t["name"] == component["name"]),
+            driver,
+        )
+    descriptors = driver.get("notifications" if notification else "rules", [])
+    index = ref.get("index", item.get("ruleIndex", -1))
+    if index >= 0:
+        return driver, descriptors[index]
+    key = ref.get("id", item.get("ruleId"))
+    return driver, next((d for d in descriptors if d["id"] == key), {})
+
+
+def message_text(message, driver, rule):
+    text = message.get("text")
+    if text is None:
+        key = message["id"]
+        template = rule.get("messageStrings", {}).get(key) or driver.get(
+            "globalMessageStrings", {}
+        ).get(key)
+        if not template:
+            raise ValueError(f"Unknown SARIF message {key}")
+        text = template["text"]
+    args = message.get("arguments", [])
+
+    def replace(match):
+        if match[1] is None:
+            return match[0][0]
+        return args[int(match[1])]
+
+    return re.sub(r"\{\{|\}\}|\{([0-9]+)\}", replace, text)
+
+
 def diagnostics(path):
     report = json.loads(path.read_text(encoding="utf-8"))
     if report["version"] != "2.1.0" or not report["runs"]:
@@ -42,11 +82,20 @@ def diagnostics(path):
                 errors += 1
                 rows.append(("failed", tool, "", "Invocation failed"))
             for notice in invocation.get("toolExecutionNotifications", []):
+                driver, rule = descriptor(run["tool"], notice, notification=True)
+                level = notice.get(
+                    "level",
+                    rule.get("defaultConfiguration", {}).get("level", "warning"),
+                )
+                errors += level == "error"
                 rows.append(
-                    (notice.get("level", "info"), tool, "", notice["message"]["text"])
+                    (level, tool, "", message_text(notice["message"], driver, rule))
                 )
         for finding in run.get("results", []):
-            level = finding.get("level", "warning")
+            driver, rule = descriptor(run["tool"], finding)
+            level = finding.get(
+                "level", rule.get("defaultConfiguration", {}).get("level", "warning")
+            )
             state = finding.get("baselineState")
             errors += level == "error" and state != "unchanged"
             if state:
@@ -60,9 +109,9 @@ def diagnostics(path):
             rows.append(
                 (
                     level,
-                    tool + " " + finding.get("ruleId", ""),
+                    tool + " " + finding.get("ruleId", rule.get("id", "")),
                     ", ".join(locations),
-                    finding["message"]["text"],
+                    message_text(finding["message"], driver, rule),
                 )
             )
     return (

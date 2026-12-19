@@ -321,16 +321,17 @@ def install(args, selected, parser):
                 "-o",
                 requirements,
             )
-            run(
-                "uv",
-                "--",
-                "pip",
-                "install",
-                "--require-hashes",
-                "--only-binary=:all:",
-                "-r",
-                requirements,
-            )
+            if not (args.relock or args.check):
+                run(
+                    "uv",
+                    "--",
+                    "pip",
+                    "install",
+                    "--require-hashes",
+                    "--only-binary=:all:",
+                    "-r",
+                    requirements,
+                )
             exports[requirements.name] = requirements.read_text(encoding="utf-8")
         for name, content in exports.items():
             output = work / name

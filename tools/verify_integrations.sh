@@ -106,7 +106,8 @@ fi
 if [[ "$suite" == dependencies || "$suite" == all ]]; then
   (
     cd "$repo/e2e/dependencies"
-    bazel build :object :cyclonedx :spdx "$@"
+    bazel build :object :cyclonedx :spdx :configured_lint "$@"
+    grep -q eslint/no-console bazel-bin/configured_lint.sarif
     for inventory in bazel-bin/{cyclonedx.cyclonedx,spdx.spdx}.json; do
       grep -q hamcrest-core "$inventory"
       grep -q commons-lang3 "$inventory"

@@ -91,7 +91,10 @@ a set of independent inputs.
 
 With rc.2, `elide_javadoc(theme = "elide", ...)` selects the bundled Elide
 doclet. The default remains standard Javadoc. An explicit custom `doclet`
-takes precedence. Older toolchains retain the legacy theme selector.
+takes precedence. Toolchains detect the bundled renderer in the JVM inputs. For custom
+distributions, use `elide.use(javadoc_mode = "doclet", ...)` or set
+`javadoc_mode = "theme"` for the legacy CLI. The same option is available
+on `elide_toolchain`.
 `elide_apidocs` continues to use the selected JDK and declared doclet.
 
 ## Verify the integration

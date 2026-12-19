@@ -4,6 +4,7 @@
 import argparse
 import difflib
 import json
+from io import StringIO
 from pathlib import Path
 from urllib.parse import unquote
 
@@ -41,8 +42,8 @@ def patch(sources, reports):
             result = result[:start] + text + result[stop:]
             limit = start
         for line in difflib.unified_diff(
-            original.decode().splitlines(True),
-            result.decode().splitlines(True),
+            StringIO(original.decode(), newline="\n").readlines(),
+            StringIO(result.decode(), newline="\n").readlines(),
             "a/" + name,
             "b/" + name,
         ):

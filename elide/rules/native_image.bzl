@@ -42,7 +42,10 @@ def _elide_native_image_impl(ctx):
         command = """set -eu
 binary="$PWD/$1"
 out="$PWD/$2"
-export JAVA_HOME="${3:-${binary%/bin/*}}"
+home="${binary%/bin/*}"
+export JAVA_HOME="${3:-$home}"
+fallback=""
+if [ -n "$3" ]; then fallback=":/usr/bin:/bin"; fi
 if [ -n "$4" ]; then export SDKROOT="$4"; fi
 main="$5"
 shift 5
@@ -52,7 +55,7 @@ export HOME="$scratch" TMPDIR="$scratch"
 for cmd in bash dirname basename uname readlink; do
   ln -s "$(command -v "$cmd")" "$scratch/$cmd"
 done
-export PATH="$JAVA_HOME/bin:$JAVA_HOME/lib/llvm/toolchain/bin:$JAVA_HOME/lib/svm/bin:$scratch"
+export PATH="$JAVA_HOME/bin:$home/lib/llvm/toolchain/bin:$home/lib/svm/bin:$scratch$fallback"
 "$binary" --no-env --no-properties native-image -- --no-fallback "$@" -o "$out" "$main"
 """,
         arguments = [args],

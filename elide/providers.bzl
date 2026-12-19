@@ -11,9 +11,11 @@ ElideToolchainInfo = provider(
         "cc_tool_files": "depset[File]. Inputs for C compile/link actions: clang, lld, resource headers, runtimes, and sysroot.",
         "compile_tool_files": "depset[File]. Inputs for JVM compile actions (javac, kotlinc, jar). " +
                               "Excludes LLVM and native-image-only subtrees (lib/llvm, lib/static, lib/svm, lib/truffle, doc).",
+        "javadoc_doclet": "bool. Javadoc supports the --doclet selector.",
         "jextract_tool_files": "depset[File]. JVM tools plus LLVM inputs needed for C binding generation.",
         "kotlin_stdlib_jars": "depset[File]. Kotlin stdlib jar(s) bundled with this Elide release.",
         "python_tool_files": "depset[File]. Python runtime inputs, including resources and component markers.",
+        "runtime_tool_files": "depset[File]. JVM launcher and formatter runtime inputs.",
         "tool_files": "depset[File]. Inputs for native-image actions (includes lib/svm, include/).",
         "unified_compile_tool_files": "depset[File]. Distribution inputs for the unified JVM compiler.",
         "version": "string. Semantic version of the elide binary.",

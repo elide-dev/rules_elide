@@ -26,6 +26,8 @@ def _elide_toolchain_impl(ctx):
                 transitive = [depset(ctx.files.cc_tool_files)],
             ),
             compile_tool_files = compile_tool_files,
+            runtime_tool_files = depset([ctx.executable.binary] + ctx.files.runtime_tool_files) if ctx.files.runtime_tool_files else depset(transitive = [tool_files, compile_tool_files]),
+            javadoc_doclet = ctx.attr.javadoc_mode == "doclet" or (ctx.attr.javadoc_mode == "auto" and any(["/lib/resources/doclet/renderer/" in f.path for f in ctx.files.compile_tool_files])),
             bundled_java = any([f.basename in ["java.bin", "java.exe"] for f in ctx.files.bundled_java_files]) and any([f.basename == "modules" for f in ctx.files.bundled_java_files]),
             web_tool_files = depset([ctx.executable.binary] + ctx.files.web_tool_files) if ctx.files.web_tool_files else compile_tool_files,
             unified_compile_tool_files = depset([ctx.executable.binary] + ctx.files.unified_compile_tool_files) if ctx.files.unified_compile_tool_files else compile_tool_files,
@@ -66,6 +68,7 @@ elide_toolchain = rule(
             allow_files = True,
             cfg = "exec",
         ),
+        "javadoc_mode": attr.string(default = "auto", values = ["auto", "theme", "doclet"], doc = "Detect bundled doclet resources or select the CLI renderer flag explicitly."),
         "jextract_tool_files": attr.label_list(
             doc = "Additional inputs for C binding generation, including LLVM. " +
                   "Combined with compile_tool_files; downloaded toolchains use elide_jextract_files.",
@@ -83,6 +86,7 @@ elide_toolchain = rule(
             allow_files = True,
             cfg = "exec",
         ),
+        "runtime_tool_files": attr.label_list(allow_files = True, cfg = "exec", doc = "JVM and formatter runtime inputs. Defaults to tool_files plus compile_tool_files."),
         "tool_files": attr.label_list(
             doc = "Inputs for native-image actions (includes lib/svm, include/). " +
                   "Should reference the elide_native_image_files filegroup.",

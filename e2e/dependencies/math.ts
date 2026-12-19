@@ -1,6 +1,6 @@
-import isNumber from "is-number";
+import isOdd from "is-odd";
 
 export function double(value: number): number {
-  if (!isNumber(value)) throw new Error("number required");
+  if (!isOdd(value)) throw new Error("odd number required");
   return value * 2;
 }

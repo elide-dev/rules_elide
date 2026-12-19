@@ -44,11 +44,15 @@ def _register_check(ctx, stem, srcs, data, only, fail_on, classpath, category):
             paths[f.short_path] = True
             args.add(flag, f)
             args.add(f.short_path)
-    files = tool.web_tool_files if "java" not in languages and "kotlin" not in languages else tool.compile_tool_files
+    files = [classpath]
+    if "java" in languages or "kotlin" in languages:
+        files.append(tool.compile_tool_files)
+    if "javascript" in languages or "typescript" in languages:
+        files.append(tool.web_tool_files)
     ctx.actions.run(
         executable = ctx.attr._driver[DefaultInfo].files_to_run,
         arguments = [args],
-        inputs = depset(srcs + data, transitive = [files, classpath]),
+        inputs = depset(srcs + data, transitive = files),
         outputs = [sarif, status] + ([junit] if junit else []),
         mnemonic = {"check": "ElideCheck", "fmt": "ElideFormatCheck", "lint": "ElideLint", "types": "ElideTypeCheck"}[category],
         progress_message = "Elide " + category + " %{label}",
@@ -96,6 +100,22 @@ def _aspect_impl(target, ctx):
             for f in depset(getattr(ctx.rule.files, "srcs", []) + getattr(ctx.rule.files, "entry_point", [])).to_list()
             if f.is_source and f.extension in _LANGUAGES and not f.short_path.startswith("../")
         ]
+    config = [
+        f
+        for f in getattr(ctx.rule.files, "data", [])
+        if not f.is_directory and not f.short_path.startswith("../") and f.basename in [
+            ".editorconfig",
+            ".oxlintrc.json",
+            ".oxfmtrc.json",
+            ".oxfmtrc.jsonc",
+            "tsconfig.json",
+            "jsconfig.json",
+            "package.json",
+            "elide.pkl",
+            "detekt.yml",
+            "detekt.yaml",
+        ]
+    ]
     direct = {}
     transitive = {}
     groups = {}
@@ -109,7 +129,7 @@ def _aspect_impl(target, ctx):
                 continue
             stem = ctx.label.name + ".elide/" + language + "." + category
             cp = compile_classpath(deps) if category == "types" else depset()
-            info = _register_check(ctx, stem, subset, [], [category], "error", cp, category)
+            info = _register_check(ctx, stem, subset, config, [category], "error", cp, category)
             outputs.append(info.sarif)
         direct[category] = depset(outputs)
         transitive[category] = depset(outputs, transitive = [c.transitive[category] for c in children])

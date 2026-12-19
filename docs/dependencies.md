@@ -126,14 +126,14 @@ lock, consumed directly by `npm.npm_translate_lock` from aspect_rules_js.
 The fixture disables lifecycle hooks and uses an empty
 `pnpm.onlyBuiltDependencies` array. Add `node_modules` to `.bazelignore`.
 Use `npm_link_all_packages(name = "node_modules")` from `@npm//:defs.bzl`
-to expose targets such as `:node_modules/is-number`. Bazel recreates these
+to expose targets such as `:node_modules/is-odd`. Bazel recreates these
 from the lock even when the developer's node_modules directory is absent.
 
 ## PyPI
 
 Commit `pyproject.toml` and `requirements_lock.txt`. Elide's bundled
-`uv pip compile` generates universal, hash-pinned requirements. Installation
-uses the same bundled tool with `--require-hashes` and wheels only. Pass the
+`uv pip compile` generates universal, hash-pinned requirements. Clean relocks and drift checks skip Python installation.
+The explicit install target uses the same bundled tool with `--require-hashes` and wheels only. Pass the
 file to `pip.parse(requirements_lock = "//:requirements_lock.txt", ...)`
 from rules_python and retain hash and wheel enforcement. The example imports
 `@demo_pip//idna` with a Bazel-managed Python 3.13 toolchain. Native wheel

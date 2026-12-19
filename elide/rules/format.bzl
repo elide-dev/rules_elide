@@ -78,7 +78,7 @@ def _elide_format_impl(ctx):
     ctx.actions.write(output = launcher, content = content, is_executable = True)
     runfiles = ctx.runfiles(
         files = [launcher] + files,
-        transitive_files = elide.compile_tool_files,
+        transitive_files = elide.runtime_tool_files,
     )
     return [DefaultInfo(executable = launcher, runfiles = runfiles, files = depset([launcher]))]
 

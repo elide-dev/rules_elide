@@ -132,6 +132,27 @@ class RelockTests(unittest.TestCase):
         self.assertEqual(self.lock.read_text(), "new")
         self.invoke("--check")
 
+    def test_pypi_relock_only_compiles(self):
+        self.addCleanup(os.chdir, Path.cwd())
+        (self.root / "pyproject.toml").write_text("fixture")
+
+        def run(argv, check):
+            self.assertEqual(argv[6], "compile")
+            Path(argv[-1]).write_text("pinned")
+
+        for options in (["--relock"], ["--check"], ["--relock", "--check"]):
+            with (
+                patch.dict(os.environ, BUILD_WORKSPACE_DIRECTORY=str(self.root)),
+                patch.object(
+                    sys, "argv", ["install", "unused", "elide.pkl", "pypi", *options]
+                ),
+                patch(
+                    "elide.private.install.install.subprocess.run", side_effect=run
+                ) as mocked,
+            ):
+                main()
+                mocked.assert_called_once()
+
     def test_maven_only_flags(self):
         for flag in ("--frozen", "--offline"):
             with self.subTest(flag=flag), self.assertRaises(SystemExit):

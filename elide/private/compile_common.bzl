@@ -950,7 +950,7 @@ def build_launcher(ctx, output_jar):
     ctx.actions.write(output = launcher, content = content, is_executable = True)
     runfiles = ctx.runfiles(
         files = [output_jar, launcher],
-        transitive_files = depset(transitive = [elide.compile_tool_files, classpath]),
+        transitive_files = depset(transitive = [elide.runtime_tool_files, classpath]),
     ).merge(ctx.attr._runfiles_library[DefaultInfo].default_runfiles)
     return launcher, runfiles
 
@@ -1076,7 +1076,7 @@ def build_test_launcher(ctx, output_jar):
     ctx.actions.write(output = launcher, content = content, is_executable = True)
     runfiles = ctx.runfiles(
         files = [output_jar, launcher],
-        transitive_files = depset(transitive = [elide.compile_tool_files, classpath] + ([] if elide.bundled_java and not is_win else [jdk.files])),
+        transitive_files = depset(transitive = [elide.runtime_tool_files, classpath] + ([] if elide.bundled_java and not is_win else [jdk.files])),
     ).merge(ctx.attr._runfiles_library[DefaultInfo].default_runfiles)
     return launcher, runfiles
 

@@ -38,7 +38,7 @@ def _javadoc_impl(ctx):
     args = _args(ctx, "javadoc")
 
     # rc.2 defaults to the bundled renderer. Keep the rule default stable.
-    if ctx.toolchains[TOOLCHAIN_TYPE].elide_info.version == "1.7.0-rc.2":
+    if ctx.toolchains[TOOLCHAIN_TYPE].elide_info.javadoc_doclet:
         if not ctx.attr.doclet:
             args.add("--doclet", "standard" if ctx.attr.theme == "default" else "elide")
     else:

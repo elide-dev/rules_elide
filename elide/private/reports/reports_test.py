@@ -26,6 +26,41 @@ class ReportsTest(unittest.TestCase):
         }
         self.report = {"version": "2.1.0", "runs": [self.run_data]}
 
+    def test_sarif_descriptors(self):
+        driver = self.run_data["tool"]["driver"]
+        driver["rules"] = [
+            {
+                "id": "X",
+                "defaultConfiguration": {"level": "error"},
+                "messageStrings": {"m": {"text": "problem {0} {{ok}}"}},
+            }
+        ]
+        driver["globalMessageStrings"] = {"notice": {"text": "engine {0}"}}
+        self.run_data["results"] = [
+            {"ruleIndex": 0, "message": {"id": "m", "arguments": ["<x>"]}}
+        ]
+        self.run_data["invocations"][0]["toolExecutionNotifications"] = [
+            {"message": {"id": "notice", "arguments": ["A"]}}
+        ]
+        report = self.root / "build.sarif"
+        report.write_text(json.dumps(self.report))
+        rows = diagnostics(report)[2]
+        self.assertEqual(rows[0][-1], "engine A")
+        self.assertEqual(rows[1], ("error", "javac X", "", "problem <x> {ok}"))
+
+    def test_patch_preserves_non_lf_characters(self):
+        src = self.root / "f"
+        src.write_bytes(b"a\fb\r\n")
+        change = {
+            "artifactLocation": {"uri": "f"},
+            "replacements": [{"deletedRegion": {"byteOffset": 1, "byteLength": 1}}],
+        }
+        report = {"runs": [{"results": [{"fixes": [{"artifactChanges": [change]}]}]}]}
+        self.assertEqual(
+            patch({"f": src}, [report]),
+            "--- a/f\n+++ b/f\n@@ -1 +1 @@\n-a\fb\r\n+ab\r\n",
+        )
+
     def test_api_diff(self):
         old = {
             "schema": "rules_elide/java-api/1",
