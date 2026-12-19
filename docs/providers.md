@@ -2,6 +2,27 @@
 
 Public providers for rules_elide.
 
+<a id="ElideAnalysisInfo"></a>
+
+## ElideAnalysisInfo
+
+<pre>
+load("@rules_elide//elide:providers.bzl", "ElideAnalysisInfo")
+
+ElideAnalysisInfo(<a href="#ElideAnalysisInfo-direct">direct</a>, <a href="#ElideAnalysisInfo-sources">sources</a>, <a href="#ElideAnalysisInfo-transitive">transitive</a>)
+</pre>
+
+Per-category SARIF artifacts collected by elide_check_aspect.
+
+**FIELDS**
+
+| Name  | Description |
+| :------------- | :------------- |
+| <a id="ElideAnalysisInfo-direct"></a>direct |  Dict of category to depset of this target's SARIF files.    |
+| <a id="ElideAnalysisInfo-sources"></a>sources |  Direct workspace sources eligible for explicit in-place formatting.    |
+| <a id="ElideAnalysisInfo-transitive"></a>transitive |  Dict of category to depset including dependencies and exports.    |
+
+
 <a id="ElideInfo"></a>
 
 ## ElideInfo
@@ -21,6 +42,27 @@ Elide-specific metadata emitted by rules_elide build rules.
 | <a id="ElideInfo-classpath_guards"></a>classpath_guards |  depset[File]. Compiler classpath guards for transitive ABI jars.    |
 | <a id="ElideInfo-exported_compiler_plugins"></a>exported_compiler_plugins |  depset[Target]. Compiler plugins propagated to direct rdeps. Mirrors java_plugin's exported_plugins.    |
 | <a id="ElideInfo-manifest"></a>manifest |  File or None. Optional elide.pkl-style project manifest.    |
+
+
+<a id="ElideReportInfo"></a>
+
+## ElideReportInfo
+
+<pre>
+load("@rules_elide//elide:providers.bzl", "ElideReportInfo")
+
+ElideReportInfo(<a href="#ElideReportInfo-junit">junit</a>, <a href="#ElideReportInfo-sarif">sarif</a>, <a href="#ElideReportInfo-status">status</a>)
+</pre>
+
+Machine-readable check result and its independently enforceable verdict.
+
+**FIELDS**
+
+| Name  | Description |
+| :------------- | :------------- |
+| <a id="ElideReportInfo-junit"></a>junit |  File. Per-target and per-analyzer JUnit cases for the verdict test.    |
+| <a id="ElideReportInfo-sarif"></a>sarif |  File. SARIF 2.1.0 findings with workspace-relative locations.    |
+| <a id="ElideReportInfo-status"></a>status |  File. Zero for a passing check, one for findings at the threshold.    |
 
 
 <a id="ElideToolchainInfo"></a>

@@ -4,6 +4,24 @@ These examples point to checked-in workspaces with pinned dependencies. Run the
 commands from the repository root; each subshell selects the correct workspace.
 The verification runner checks artifacts in addition to building targets.
 
+## Regenerate Maven, npm and PyPI locks
+
+```sh
+(cd e2e/dependencies && bazel run //:relock && bazel test //:lock_test)
+```
+
+See [Dependency integration](dependencies.md) for native Bazel consumers,
+the scanner POM and a read-only check of all generated exports.
+
+## Build an offline quality report
+
+```sh
+(cd e2e/reports && bazel build :overview :graph && bazel test :quality_test :direct_test)
+```
+
+Open `e2e/reports/bazel-bin/overview.html`. See [Elide 1.7](elide-1.7.md)
+for check thresholds, per-target formatting, BuildBuddy integration and the negative fixture.
+
 ## Publish Java API documentation and inspect a library
 
 The [JVM sample BUILD](../e2e/integration/BUILD.bazel) documents `sample.Hello`,

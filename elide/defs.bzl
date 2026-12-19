@@ -18,6 +18,7 @@ load(
     "//elide/rules:format.bzl",
     _elide_format = "elide_format",
 )
+load("//elide/rules:install.bzl", _elide_install = "elide_install", _elide_maven_lock_test = "elide_maven_lock_test")
 load(
     "//elide/rules:java.bzl",
     _elide_java_binary = "elide_java_binary",
@@ -48,8 +49,18 @@ load(
     _elide_ksp = "elide_ksp",
 )
 load(
+    "//elide/rules:reports.bzl",
+    _elide_analysis_report = "elide_analysis_report",
+    _elide_check = "elide_check",
+    _elide_check_aspect = "elide_check_aspect",
+    _elide_check_test = "elide_check_test",
+    _elide_html_report = "elide_html_report",
+)
+load(
     ":providers.bzl",
+    _ElideAnalysisInfo = "ElideAnalysisInfo",
     _ElideInfo = "ElideInfo",
+    _ElideReportInfo = "ElideReportInfo",
     _ElideToolchainInfo = "ElideToolchainInfo",
 )
 load(":toolchain.bzl", _elide_toolchain = "elide_toolchain")
@@ -59,6 +70,8 @@ ElideToolchainInfo = _ElideToolchainInfo
 elide_apidocs = _elide_apidocs
 elide_cc_binary = _elide_cc_binary
 elide_format = _elide_format
+elide_install = _elide_install
+elide_maven_lock_test = _elide_maven_lock_test
 elide_java_binary = _elide_java_binary
 elide_java_library = _elide_java_library
 elide_java_test = _elide_java_test
@@ -74,3 +87,10 @@ elide_javap = _elide_javap
 elide_jextract = _elide_jextract
 elide_kapt = _elide_kapt
 elide_ksp = _elide_ksp
+ElideReportInfo = _ElideReportInfo
+elide_check = _elide_check
+elide_check_test = _elide_check_test
+elide_html_report = _elide_html_report
+ElideAnalysisInfo = _ElideAnalysisInfo
+elide_analysis_report = _elide_analysis_report
+elide_check_aspect = _elide_check_aspect

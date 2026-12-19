@@ -28,3 +28,21 @@ ElideInfo = provider(
         "manifest": "File or None. Optional elide.pkl-style project manifest.",
     },
 )
+
+ElideReportInfo = provider(
+    doc = "Machine-readable check result and its independently enforceable verdict.",
+    fields = {
+        "junit": "File. Per-target and per-analyzer JUnit cases for the verdict test.",
+        "sarif": "File. SARIF 2.1.0 findings with workspace-relative locations.",
+        "status": "File. Zero for a passing check, one for findings at the threshold.",
+    },
+)
+
+ElideAnalysisInfo = provider(
+    doc = "Per-category SARIF artifacts collected by elide_check_aspect.",
+    fields = {
+        "direct": "Dict of category to depset of this target's SARIF files.",
+        "sources": "Direct workspace sources eligible for explicit in-place formatting.",
+        "transitive": "Dict of category to depset including dependencies and exports.",
+    },
+)

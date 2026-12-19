@@ -5,6 +5,30 @@ Public API entry point for rules_elide.
 Downstream users should load all symbols from this file. Internal paths under
 `elide/` are not part of the stable API.
 
+<a id="elide_analysis_report"></a>
+
+## elide_analysis_report
+
+<pre>
+load("@rules_elide//elide:defs.bzl", "elide_analysis_report")
+
+elide_analysis_report(<a href="#elide_analysis_report-name">name</a>, <a href="#elide_analysis_report-fail_on">fail_on</a>, <a href="#elide_analysis_report-only">only</a>, <a href="#elide_analysis_report-targets">targets</a>, <a href="#elide_analysis_report-transitive">transitive</a>)
+</pre>
+
+Check existing targets and merge their SARIF runs. Shared dependencies are included once.
+
+**ATTRIBUTES**
+
+
+| Name  | Description | Type | Mandatory | Default |
+| :------------- | :------------- | :------------- | :------------- | :------------- |
+| <a id="elide_analysis_report-name"></a>name |  A unique name for this target.   | <a href="https://bazel.build/concepts/labels#target-names">Name</a> | required |  |
+| <a id="elide_analysis_report-fail_on"></a>fail_on |  Lowest failing severity. Changing this only re-evaluates the aggregate.   | String | optional |  `"error"`  |
+| <a id="elide_analysis_report-only"></a>only |  Categories to collect. types uses the JVM compile classpath.   | List of strings | optional |  `["fmt", "lint"]`  |
+| <a id="elide_analysis_report-targets"></a>targets |  Targets with supported workspace sources.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | required |  |
+| <a id="elide_analysis_report-transitive"></a>transitive |  Include deps and exports recursively.   | Boolean | optional |  `False`  |
+
+
 <a id="elide_apidocs"></a>
 
 ## elide_apidocs
@@ -107,6 +131,51 @@ freestanding source without system headers or linking.
 | <a id="elide_cc_binary-linkopts"></a>linkopts |  Additional linker driver options, e.g. `-lm`.   | List of strings | optional |  `[]`  |
 
 
+<a id="elide_check"></a>
+
+## elide_check
+
+<pre>
+load("@rules_elide//elide:defs.bzl", "elide_check")
+
+elide_check(<a href="#elide_check-name">name</a>, <a href="#elide_check-srcs">srcs</a>, <a href="#elide_check-data">data</a>, <a href="#elide_check-fail_on">fail_on</a>, <a href="#elide_check-only">only</a>)
+</pre>
+
+Run Elide check once. Findings produce SARIF. Use elide_check_test to enforce the threshold.
+
+**ATTRIBUTES**
+
+
+| Name  | Description | Type | Mandatory | Default |
+| :------------- | :------------- | :------------- | :------------- | :------------- |
+| <a id="elide_check-name"></a>name |  A unique name for this target.   | <a href="https://bazel.build/concepts/labels#target-names">Name</a> | required |  |
+| <a id="elide_check-srcs"></a>srcs |  Workspace sources to check without modification.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | required |  |
+| <a id="elide_check-data"></a>data |  Additional project files, such as analyzer configuration.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
+| <a id="elide_check-fail_on"></a>fail_on |  Lowest severity that fails the companion test.   | String | optional |  `"error"`  |
+| <a id="elide_check-only"></a>only |  Check categories. types is opt-in for self-contained Java or Kotlin.   | List of strings | optional |  `["fmt", "lint"]`  |
+
+
+<a id="elide_check_test"></a>
+
+## elide_check_test
+
+<pre>
+load("@rules_elide//elide:defs.bzl", "elide_check_test")
+
+elide_check_test(<a href="#elide_check_test-name">name</a>, <a href="#elide_check_test-check">check</a>)
+</pre>
+
+Fail on the recorded verdict of an elide_check target without rerunning the analyzer.
+
+**ATTRIBUTES**
+
+
+| Name  | Description | Type | Mandatory | Default |
+| :------------- | :------------- | :------------- | :------------- | :------------- |
+| <a id="elide_check_test-name"></a>name |  A unique name for this target.   | <a href="https://bazel.build/concepts/labels#target-names">Name</a> | required |  |
+| <a id="elide_check_test-check"></a>check |  Check to enforce.   | <a href="https://bazel.build/concepts/labels">Label</a> | required |  |
+
+
 <a id="elide_format"></a>
 
 ## elide_format
@@ -114,7 +183,7 @@ freestanding source without system headers or linking.
 <pre>
 load("@rules_elide//elide:defs.bzl", "elide_format")
 
-elide_format(<a href="#elide_format-name">name</a>, <a href="#elide_format-srcs">srcs</a>)
+elide_format(<a href="#elide_format-name">name</a>, <a href="#elide_format-srcs">srcs</a>, <a href="#elide_format-target">target</a>)
 </pre>
 
 
@@ -125,7 +194,57 @@ elide_format(<a href="#elide_format-name">name</a>, <a href="#elide_format-srcs"
 | Name  | Description | Type | Mandatory | Default |
 | :------------- | :------------- | :------------- | :------------- | :------------- |
 | <a id="elide_format-name"></a>name |  A unique name for this target.   | <a href="https://bazel.build/concepts/labels#target-names">Name</a> | required |  |
-| <a id="elide_format-srcs"></a>srcs |  Source files to format. All must be .java or all .kt/.kts.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | required |  |
+| <a id="elide_format-srcs"></a>srcs |  Source files to format. All must be .java or all .kt/.kts.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
+| <a id="elide_format-target"></a>target |  Format the direct workspace sources of an existing target with elide fmt. Requires Elide 1.7.   | <a href="https://bazel.build/concepts/labels">Label</a> | optional |  `None`  |
+
+
+<a id="elide_html_report"></a>
+
+## elide_html_report
+
+<pre>
+load("@rules_elide//elide:defs.bzl", "elide_html_report")
+
+elide_html_report(<a href="#elide_html_report-name">name</a>, <a href="#elide_html_report-build">build</a>, <a href="#elide_html_report-check">check</a>, <a href="#elide_html_report-coverage">coverage</a>, <a href="#elide_html_report-tests">tests</a>)
+</pre>
+
+Render one offline HTML file from declared machine-readable reports without rerunning their producers.
+
+**ATTRIBUTES**
+
+
+| Name  | Description | Type | Mandatory | Default |
+| :------------- | :------------- | :------------- | :------------- | :------------- |
+| <a id="elide_html_report-name"></a>name |  A unique name for this target.   | <a href="https://bazel.build/concepts/labels#target-names">Name</a> | required |  |
+| <a id="elide_html_report-build"></a>build |  Build SARIF files.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
+| <a id="elide_html_report-check"></a>check |  elide_check targets or SARIF files.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
+| <a id="elide_html_report-coverage"></a>coverage |  LCOV line coverage files.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
+| <a id="elide_html_report-tests"></a>tests |  JUnit XML files.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
+
+
+<a id="elide_install"></a>
+
+## elide_install
+
+<pre>
+load("@rules_elide//elide:defs.bzl", "elide_install")
+
+elide_install(<a href="#elide_install-name">name</a>, <a href="#elide_install-data">data</a>, <a href="#elide_install-ecosystems">ecosystems</a>, <a href="#elide_install-project">project</a>, <a href="#elide_install-relock">relock</a>, <a href="#elide_install-scanner_pom">scanner_pom</a>)
+</pre>
+
+Run Elide's dependency installers explicitly with bazel run. Writes locks beside the project. Requires Elide 1.7 and the Python overlay for PyPI.
+
+**ATTRIBUTES**
+
+
+| Name  | Description | Type | Mandatory | Default |
+| :------------- | :------------- | :------------- | :------------- | :------------- |
+| <a id="elide_install-name"></a>name |  A unique name for this target.   | <a href="https://bazel.build/concepts/labels#target-names">Name</a> | required |  |
+| <a id="elide_install-data"></a>data |  Additional project files for relocking, such as imported catalogs and workspace manifests. Root package.json and pyproject.toml are included automatically for the selected ecosystems.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
+| <a id="elide_install-ecosystems"></a>ecosystems |  Select maven, npm and/or pypi.   | List of strings | optional |  `["maven"]`  |
+| <a id="elide_install-project"></a>project |  Workspace elide.pkl in the directory to update.   | <a href="https://bazel.build/concepts/labels">Label</a> | required |  |
+| <a id="elide_install-relock"></a>relock |  Resolve a clean copy of the declared manifests and publish only the regenerated locks and exports.   | Boolean | optional |  `False`  |
+| <a id="elide_install-scanner_pom"></a>scanner_pom |  Also export elide-maven/pom.xml for dependency scanners.   | Boolean | optional |  `False`  |
 
 
 <a id="elide_jar"></a>
@@ -304,7 +423,7 @@ elide_javadoc(<a href="#elide_javadoc-name">name</a>, <a href="#elide_javadoc-de
 | <a id="elide_javadoc-doclet_deps"></a>doclet_deps |  Custom doclet runtime dependencies.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
 | <a id="elide_javadoc-jar"></a>jar |  Also produce a reproducible -javadoc.jar.   | Boolean | optional |  `True`  |
 | <a id="elide_javadoc-opts"></a>opts |  Additional javadoc options; declare referenced files in data.   | List of strings | optional |  `[]`  |
-| <a id="elide_javadoc-theme"></a>theme |  -   | String | optional |  `"default"`  |
+| <a id="elide_javadoc-theme"></a>theme |  Standard Javadoc by default. Select elide for the bundled rc.2 doclet. A custom doclet takes precedence.   | String | optional |  `"default"`  |
 
 
 <a id="elide_javap"></a>
@@ -580,6 +699,32 @@ elide_ksp(<a href="#elide_ksp-name">name</a>, <a href="#elide_ksp-deps">deps</a>
 | <a id="elide_ksp-processors"></a>processors |  KAPT processor class names; empty means service discovery.   | List of strings | optional |  `[]`  |
 
 
+<a id="elide_maven_lock_test"></a>
+
+## elide_maven_lock_test
+
+<pre>
+load("@rules_elide//elide:defs.bzl", "elide_maven_lock_test")
+
+elide_maven_lock_test(<a href="#elide_maven_lock_test-name">name</a>, <a href="#elide_maven_lock_test-data">data</a>, <a href="#elide_maven_lock_test-catalog">catalog</a>, <a href="#elide_maven_lock_test-lock">lock</a>, <a href="#elide_maven_lock_test-maven_install">maven_install</a>, <a href="#elide_maven_lock_test-project">project</a>, <a href="#elide_maven_lock_test-scanner_pom">scanner_pom</a>)
+</pre>
+
+Verify the committed Maven catalog and rules_jvm_external v4 lock against Elide's binary lock without installing packages.
+
+**ATTRIBUTES**
+
+
+| Name  | Description | Type | Mandatory | Default |
+| :------------- | :------------- | :------------- | :------------- | :------------- |
+| <a id="elide_maven_lock_test-name"></a>name |  A unique name for this target.   | <a href="https://bazel.build/concepts/labels#target-names">Name</a> | required |  |
+| <a id="elide_maven_lock_test-data"></a>data |  Additional manifest inputs beneath the project directory.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
+| <a id="elide_maven_lock_test-catalog"></a>catalog |  Direct Maven catalog.   | <a href="https://bazel.build/concepts/labels">Label</a> | required |  |
+| <a id="elide_maven_lock_test-lock"></a>lock |  Elide binary lock.   | <a href="https://bazel.build/concepts/labels">Label</a> | required |  |
+| <a id="elide_maven_lock_test-maven_install"></a>maven_install |  rules_jvm_external v4 lock.   | <a href="https://bazel.build/concepts/labels">Label</a> | required |  |
+| <a id="elide_maven_lock_test-project"></a>project |  Workspace project manifest.   | <a href="https://bazel.build/concepts/labels">Label</a> | required |  |
+| <a id="elide_maven_lock_test-scanner_pom"></a>scanner_pom |  Optional generated Maven scanner inventory.   | <a href="https://bazel.build/concepts/labels">Label</a> | optional |  `None`  |
+
+
 <a id="elide_native_image"></a>
 
 ## elide_native_image
@@ -634,6 +779,27 @@ elide_toolchain(<a href="#elide_toolchain-name">name</a>, <a href="#elide_toolch
 | <a id="elide_toolchain-version"></a>version |  Semantic version of the elide binary.   | String | required |  |
 
 
+<a id="ElideAnalysisInfo"></a>
+
+## ElideAnalysisInfo
+
+<pre>
+load("@rules_elide//elide:defs.bzl", "ElideAnalysisInfo")
+
+ElideAnalysisInfo(<a href="#ElideAnalysisInfo-direct">direct</a>, <a href="#ElideAnalysisInfo-sources">sources</a>, <a href="#ElideAnalysisInfo-transitive">transitive</a>)
+</pre>
+
+Per-category SARIF artifacts collected by elide_check_aspect.
+
+**FIELDS**
+
+| Name  | Description |
+| :------------- | :------------- |
+| <a id="ElideAnalysisInfo-direct"></a>direct |  Dict of category to depset of this target's SARIF files.    |
+| <a id="ElideAnalysisInfo-sources"></a>sources |  Direct workspace sources eligible for explicit in-place formatting.    |
+| <a id="ElideAnalysisInfo-transitive"></a>transitive |  Dict of category to depset including dependencies and exports.    |
+
+
 <a id="ElideInfo"></a>
 
 ## ElideInfo
@@ -653,6 +819,27 @@ Elide-specific metadata emitted by rules_elide build rules.
 | <a id="ElideInfo-classpath_guards"></a>classpath_guards |  depset[File]. Compiler classpath guards for transitive ABI jars.    |
 | <a id="ElideInfo-exported_compiler_plugins"></a>exported_compiler_plugins |  depset[Target]. Compiler plugins propagated to direct rdeps. Mirrors java_plugin's exported_plugins.    |
 | <a id="ElideInfo-manifest"></a>manifest |  File or None. Optional elide.pkl-style project manifest.    |
+
+
+<a id="ElideReportInfo"></a>
+
+## ElideReportInfo
+
+<pre>
+load("@rules_elide//elide:defs.bzl", "ElideReportInfo")
+
+ElideReportInfo(<a href="#ElideReportInfo-junit">junit</a>, <a href="#ElideReportInfo-sarif">sarif</a>, <a href="#ElideReportInfo-status">status</a>)
+</pre>
+
+Machine-readable check result and its independently enforceable verdict.
+
+**FIELDS**
+
+| Name  | Description |
+| :------------- | :------------- |
+| <a id="ElideReportInfo-junit"></a>junit |  File. Per-target and per-analyzer JUnit cases for the verdict test.    |
+| <a id="ElideReportInfo-sarif"></a>sarif |  File. SARIF 2.1.0 findings with workspace-relative locations.    |
+| <a id="ElideReportInfo-status"></a>status |  File. Zero for a passing check, one for findings at the threshold.    |
 
 
 <a id="ElideToolchainInfo"></a>
@@ -683,3 +870,27 @@ Resolved Elide toolchain information.
 | <a id="ElideToolchainInfo-tool_files"></a>tool_files |  depset[File]. Inputs for native-image actions (includes lib/svm, include/).    |
 | <a id="ElideToolchainInfo-unified_compile_tool_files"></a>unified_compile_tool_files |  depset[File]. Distribution inputs for the unified JVM compiler.    |
 | <a id="ElideToolchainInfo-version"></a>version |  string. Semantic version of the elide binary.    |
+
+
+<a id="elide_check_aspect"></a>
+
+## elide_check_aspect
+
+<pre>
+load("@rules_elide//elide:defs.bzl", "elide_check_aspect")
+
+elide_check_aspect()
+</pre>
+
+Expose direct and transitive formatting, lint and JVM type checks as lazy output groups.
+
+**ASPECT ATTRIBUTES**
+
+
+| Name | Type |
+| :------------- | :------------- |
+| deps| String |
+| exports| String |
+
+
+**ATTRIBUTES**

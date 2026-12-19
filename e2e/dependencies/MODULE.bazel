@@ -1,0 +1,60 @@
+module(name = "rules_elide_deps_e2e")
+
+bazel_dep(name = "rules_elide", version = "0.0.0")
+local_path_override(
+    module_name = "rules_elide",
+    path = "../..",
+)
+
+bazel_dep(name = "rules_java", version = "10.0.0")
+
+elide = use_extension("@rules_elide//elide:extensions.bzl", "elide")
+elide.install(
+    python = True,
+    version = "1.7.0-rc.2",
+)
+use_repo(elide, "elide_toolchains")
+
+register_toolchains("@elide_toolchains//:all")
+
+bazel_dep(name = "rules_jvm_external", version = "7.3")
+
+maven = use_extension("@rules_jvm_external//:extensions.bzl", "maven")
+maven.from_toml(
+    name = "demo_maven",
+    libs_versions_toml = "//:elide.versions.toml",
+)
+maven.install(
+    name = "demo_maven",
+    fail_if_repin_required = True,
+    lock_file = "//:maven_install.json",
+    repositories = ["https://maven.pkg.st"],
+)
+use_repo(maven, "demo_maven")
+
+bazel_dep(name = "aspect_rules_js", version = "3.6.1")
+
+npm = use_extension("@aspect_rules_js//npm:extensions.bzl", "npm")
+npm.npm_translate_lock(
+    name = "npm",
+    pnpm_lock = "//:aube-lock.yaml",
+    run_lifecycle_hooks = False,
+)
+use_repo(npm, "npm")
+
+bazel_dep(name = "rules_python", version = "2.5.2")
+
+pip = use_extension("@rules_python//python/extensions:pip.bzl", "pip")
+pip.parse(
+    extra_pip_args = [
+        "--require-hashes",
+        "--only-binary=:all:",
+    ],
+    hub_name = "demo_pip",
+    python_version = "3.13",
+    requirements_lock = "//:requirements_lock.txt",
+)
+use_repo(pip, "demo_pip")
+
+python = use_extension("@rules_python//python/extensions:python.bzl", "python")
+python.toolchain(python_version = "3.13")

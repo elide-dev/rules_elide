@@ -88,3 +88,8 @@ common:remote --config=rbe
 
 # Local user overrides (incl. the BuildBuddy API key — keep out of git).
 try-import %workspace%/user.bazelrc
+
+# Opt-in invocation details for local BEP files or an explicitly configured BES.
+build:elide-bep --build_event_publish_all_actions
+build:elide-bep --nozip_undeclared_test_outputs
+build:elide-bep --remote_download_outputs=toplevel

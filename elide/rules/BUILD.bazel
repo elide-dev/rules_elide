@@ -6,9 +6,11 @@ exports_files([
     "apidocs.bzl",
     "cc.bzl",
     "format.bzl",
+    "install.bzl",
     "java.bzl",
     "jvm_tools.bzl",
     "processing.bzl",
+    "reports.bzl",
     "kotlin.bzl",
     "native_image.bzl",
 ])
@@ -60,6 +62,8 @@ bzl_library(
     name = "format",
     srcs = ["format.bzl"],
     deps = [
+        ":reports",
+        "//elide:providers",
         "//elide/private:compile_common",
         "@bazel_skylib//lib:shell",
     ],
@@ -80,5 +84,24 @@ bzl_library(
     deps = [
         "//elide/private:compile_common",
         "@rules_java//java/common",
+    ],
+)
+
+bzl_library(
+    name = "reports",
+    srcs = ["reports.bzl"],
+    deps = [
+        "//elide:providers",
+        "//elide/private:compile_common",
+        "@bazel_skylib//lib:shell",
+    ],
+)
+
+bzl_library(
+    name = "install",
+    srcs = ["install.bzl"],
+    deps = [
+        "//elide/private:compile_common",
+        "@bazel_skylib//lib:shell",
     ],
 )

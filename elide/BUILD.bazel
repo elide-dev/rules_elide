@@ -54,6 +54,7 @@ bool_flag(
 
 exports_files(
     [
+        "aspects.bzl",
         "defs.bzl",
         "extensions.bzl",
         "providers.bzl",
@@ -91,11 +92,24 @@ bzl_library(
         "//elide/rules:apidocs",
         "//elide/rules:cc",
         "//elide/rules:format",
+        "//elide/rules:install",
         "//elide/rules:java",
         "//elide/rules:jvm_tools",
         "//elide/rules:kotlin",
         "//elide/rules:native_image",
         "//elide/rules:processing",
+        "//elide/rules:reports",
         "@bazel_skylib//rules:common_settings",
     ],
+)
+
+bzl_library(
+    name = "aspects",
+    srcs = ["aspects.bzl"],
+    deps = ["//elide/rules:reports"],
+)
+
+alias(
+    name = "bep",
+    actual = "//elide/private/reports:bep",
 )
