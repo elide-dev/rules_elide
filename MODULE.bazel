@@ -12,6 +12,7 @@ bazel_dep(name = "platforms", version = "1.1.0")
 bazel_dep(name = "bazel_skylib", version = "1.9.2")
 bazel_dep(name = "rules_python", version = "2.5.2")
 bazel_dep(name = "rules_java", version = "10.0.0")
+
 # A floor, not a pin: consumers resolve their own protobuf. Keep it at 36.2.
 # protobuf 37.0 declares a crate universe through crate_universe:extensions.bzl
 # under the default name `crates`, and rules_rust refuses two universes of one
