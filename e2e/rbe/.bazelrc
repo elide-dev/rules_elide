@@ -25,6 +25,15 @@ test:ci --test_summary=detailed
 #
 #   --config=buildbuddy   BES + remote cache (no remote execution)
 #   --config=rbe          the above + remote execution on the RBE platform
+#   --config=remote       alias for --config=rbe
+
+common:buildbuddy --bes_results_url=https://elide-dev.buildbuddy.io/invocation/
+common:buildbuddy --bes_backend=grpcs://elide-dev.buildbuddy.io
+common:buildbuddy --remote_cache=grpcs://elide-dev.buildbuddy.io
+common:buildbuddy --remote_cache_compression
+common:buildbuddy --remote_upload_local_results
+common:buildbuddy --remote_timeout=3h
+
 # Select a Linux target and executor without changing the host platform.
 # Keep one-shot compiles on RBE. Use --config=buildbuddy for cache only.
 common:rbe --config=buildbuddy
