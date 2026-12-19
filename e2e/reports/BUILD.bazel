@@ -1,4 +1,5 @@
-load("@rules_elide//elide:defs.bzl", "elide_check", "elide_check_test", "elide_html_report", "elide_javadoc")
+load("@rules_elide//elide:defs.bzl", "elide_analysis_report", "elide_check", "elide_check_test", "elide_format", "elide_html_report", "elide_javadoc")
+load("@rules_java//java:java_library.bzl", "java_library")
 
 elide_javadoc(
     name = "reference",
@@ -71,4 +72,45 @@ elide_html_report(
     ],
     coverage = ["lcov.info"],
     tests = ["junit.xml"],
+)
+
+java_library(
+    name = "api",
+    srcs = ["Example.java"],
+)
+
+java_library(
+    name = "consumer",
+    srcs = ["Consumer.java"],
+    deps = [":api"],
+)
+
+elide_analysis_report(
+    name = "direct",
+    only = ["types"],
+    targets = [":consumer"],
+)
+
+elide_analysis_report(
+    name = "graph",
+    only = [
+        "fmt",
+        "lint",
+        "types",
+    ],
+    targets = [
+        ":api",
+        ":consumer",
+    ],
+    transitive = True,
+)
+
+elide_check_test(
+    name = "direct_test",
+    check = ":direct",
+)
+
+elide_format(
+    name = "fmt_consumer",
+    target = ":consumer",
 )

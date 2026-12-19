@@ -2,6 +2,27 @@
 
 Public providers for rules_elide.
 
+<a id="ElideAnalysisInfo"></a>
+
+## ElideAnalysisInfo
+
+<pre>
+load("@rules_elide//elide:providers.bzl", "ElideAnalysisInfo")
+
+ElideAnalysisInfo(<a href="#ElideAnalysisInfo-direct">direct</a>, <a href="#ElideAnalysisInfo-sources">sources</a>, <a href="#ElideAnalysisInfo-transitive">transitive</a>)
+</pre>
+
+Per-category SARIF artifacts collected by elide_check_aspect.
+
+**FIELDS**
+
+| Name  | Description |
+| :------------- | :------------- |
+| <a id="ElideAnalysisInfo-direct"></a>direct |  Dict of category to depset of this target's SARIF files.    |
+| <a id="ElideAnalysisInfo-sources"></a>sources |  Direct workspace sources eligible for explicit in-place formatting.    |
+| <a id="ElideAnalysisInfo-transitive"></a>transitive |  Dict of category to depset including dependencies and exports.    |
+
+
 <a id="ElideInfo"></a>
 
 ## ElideInfo

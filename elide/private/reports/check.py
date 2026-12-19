@@ -3,11 +3,13 @@
 
 import argparse
 import json
+import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from urllib.parse import unquote
+from urllib.parse import quote, unquote
 
 ENGINES = {
     "java": ("google-java-format", "javac"),
@@ -65,17 +67,89 @@ def normalize(report, root, files, expected, code, threshold):
     return text
 
 
+def jvm_report(text, lang):
+    """Convert the JSON-lines interchange of jvmcheck to a type-check run."""
+    results = []
+    for line in text.splitlines():
+        item = json.loads(line)
+        start = item["start"]
+        region = {"startLine": start["line"], "startColumn": start["column"]}
+        if "end" in item:
+            region.update(endLine=item["end"]["line"], endColumn=item["end"]["column"])
+        results.append(
+            {
+                "ruleId": item["rule"],
+                "level": item["severity"],
+                "message": {"text": item["message"]},
+                "locations": [
+                    {
+                        "physicalLocation": {
+                            "artifactLocation": {"uri": quote(item["path"])},
+                            "region": region,
+                        }
+                    }
+                ],
+                "properties": {
+                    "lang": lang,
+                    "category": "type",
+                    "help": item.get("help", ""),
+                },
+            }
+        )
+    return {
+        "version": "2.1.0",
+        "runs": [
+            {
+                "tool": {"driver": {"name": ENGINES[lang][1]}},
+                "invocations": [{"executionSuccessful": True}],
+                "results": results,
+            }
+        ],
+    }
+
+
+def merge(paths, threshold):
+    runs = []
+    failed = False
+    for path in sorted(paths):
+        report = json.loads(path.read_text(encoding="utf-8"))
+        if report["version"] != "2.1.0" or not report["runs"]:
+            raise ValueError(f"Invalid check report {path}")
+        for run in report["runs"]:
+            for item in run["results"]:
+                level = item.get("level", "warning")
+                failed |= level == "error" or (
+                    threshold == "warning" and level == "warning"
+                )
+            runs.append(run)
+    return {"version": "2.1.0", "runs": runs}, int(failed)
+
+
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--binary", type=Path, required=True)
+    parser.add_argument("--merge", action="append", type=Path)
+    parser.add_argument("--jar", action="append", type=Path, default=[])
+    parser.add_argument("--label")
+    parser.add_argument("--jvm", action="store_true")
+    parser.add_argument("--binary", type=Path)
     parser.add_argument("--sarif", type=Path, required=True)
     parser.add_argument("--status", type=Path, required=True)
-    parser.add_argument("--lang", required=True)
-    parser.add_argument("--only", required=True)
+    parser.add_argument("--lang")
+    parser.add_argument("--only")
     parser.add_argument("--fail-on", required=True)
-    parser.add_argument("--src", nargs=2, action="append", required=True)
+    parser.add_argument("--src", nargs=2, action="append")
     parser.add_argument("--data", nargs=2, action="append", default=[])
-    args = parser.parse_args()
+    argv = sys.argv[1:]
+    if len(argv) == 1 and argv[0].startswith("@"):
+        argv = Path(argv[0][1:]).read_text(encoding="utf-8").splitlines()
+    args = parser.parse_args(argv)
+    if args.merge:
+        report, code = merge(args.merge, args.fail_on)
+        args.sarif.write_text(
+            json.dumps(report, sort_keys=True, indent=2) + "\n", encoding="utf-8"
+        )
+        args.status.write_text(f"{code}\n", encoding="ascii")
+        return
     expected = {
         ENGINES[lang][0 if category == "fmt" else 1]
         for lang in args.lang.split(",")
@@ -111,6 +185,27 @@ def main():
             output,
             "--",
         ] + [name for _, name in args.src]
+        if args.jvm:
+            command = [
+                args.binary.absolute(),
+                "--no-env",
+                "--no-properties",
+                "jvmcheck",
+                "--",
+                "--no-project",
+                "--only=types",
+                "--lang=" + args.lang,
+                "-o",
+                output,
+            ]
+            if args.jar:
+                command.extend(
+                    [
+                        "--class-path",
+                        os.pathsep.join(str(j.absolute()) for j in args.jar),
+                    ]
+                )
+            command.extend(["--"] + [name for _, name in args.src])
         result = subprocess.run(
             command,
             cwd=root,
@@ -124,7 +219,10 @@ def main():
         )
         if result.returncode not in (0, 1):
             raise SystemExit(f"Elide check failed with exit {result.returncode}")
-        report = json.loads(output.read_text(encoding="utf-8"))
+        raw = output.read_text(encoding="utf-8")
+        report = jvm_report(raw, args.lang) if args.jvm else json.loads(raw)
+        for run in report["runs"]:
+            run.setdefault("properties", {})["bazelTarget"] = args.label
         args.sarif.write_text(
             normalize(report, root, files, expected, result.returncode, args.fail_on),
             encoding="utf-8",

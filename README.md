@@ -92,7 +92,7 @@ bazel run //:app
 | `elide_kotlin_test`   | `_library` + JUnit Platform launcher                              | [docs/kotlin.md](docs/kotlin.md) |
 | `elide_native_image`  | Native AOT binary from JavaInfo deps (via `elide native-image`)   | [docs/native_image.md](docs/native_image.md) |
 | `elide_cc_binary`     | Hermetic C executable built with Elide's bundled clang/lld/sysroot (Linux) | [docs/c.md](docs/c.md) |
-| `elide_check`, `elide_check_test` | Read-only SARIF analysis and a separate verdict test | [docs/reports.md](docs/reports.md) |
+| `elide_check`, `elide_analysis_report`, `elide_check_test` | Read-only SARIF analysis and a separate verdict test | [docs/reports.md](docs/reports.md) |
 | `elide_html_report` | Standalone HTML from check/build SARIF, JUnit XML and LCOV | [docs/reports.md](docs/reports.md) |
 | `elide_format`        | In-place format `.java` (google-java-format) or `.kt` (ktfmt)     | [docs/format.md](docs/format.md) |
 | `elide_apidocs`       | API reference site and `.tar.gz` from JavaInfo targets with a custom doclet (elide-dev/doclet by default), rendered by Elide | [docs/api_reference.md](docs/api_reference.md) |

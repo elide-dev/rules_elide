@@ -2,6 +2,30 @@
 
 Read-only static analysis and offline reports.
 
+<a id="elide_analysis_report"></a>
+
+## elide_analysis_report
+
+<pre>
+load("@rules_elide//elide/rules:reports.bzl", "elide_analysis_report")
+
+elide_analysis_report(<a href="#elide_analysis_report-name">name</a>, <a href="#elide_analysis_report-fail_on">fail_on</a>, <a href="#elide_analysis_report-only">only</a>, <a href="#elide_analysis_report-targets">targets</a>, <a href="#elide_analysis_report-transitive">transitive</a>)
+</pre>
+
+Check existing targets and merge their SARIF runs. Shared dependencies are included once.
+
+**ATTRIBUTES**
+
+
+| Name  | Description | Type | Mandatory | Default |
+| :------------- | :------------- | :------------- | :------------- | :------------- |
+| <a id="elide_analysis_report-name"></a>name |  A unique name for this target.   | <a href="https://bazel.build/concepts/labels#target-names">Name</a> | required |  |
+| <a id="elide_analysis_report-fail_on"></a>fail_on |  Lowest failing severity. Changing this only re-evaluates the aggregate.   | String | optional |  `"error"`  |
+| <a id="elide_analysis_report-only"></a>only |  Categories to collect. types uses the JVM compile classpath.   | List of strings | optional |  `["fmt", "lint"]`  |
+| <a id="elide_analysis_report-targets"></a>targets |  Targets with supported workspace sources.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | required |  |
+| <a id="elide_analysis_report-transitive"></a>transitive |  Include deps and exports recursively.   | Boolean | optional |  `False`  |
+
+
 <a id="elide_check"></a>
 
 ## elide_check
@@ -69,3 +93,27 @@ Render one offline HTML file from declared machine-readable reports without reru
 | <a id="elide_html_report-check"></a>check |  elide_check targets or SARIF files.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
 | <a id="elide_html_report-coverage"></a>coverage |  LCOV line coverage files.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
 | <a id="elide_html_report-tests"></a>tests |  JUnit XML files.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
+
+
+<a id="elide_check_aspect"></a>
+
+## elide_check_aspect
+
+<pre>
+load("@rules_elide//elide/rules:reports.bzl", "elide_check_aspect")
+
+elide_check_aspect()
+</pre>
+
+Expose direct and transitive formatting, lint and JVM type checks as lazy output groups.
+
+**ASPECT ATTRIBUTES**
+
+
+| Name | Type |
+| :------------- | :------------- |
+| deps| String |
+| exports| String |
+
+
+**ATTRIBUTES**

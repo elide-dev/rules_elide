@@ -26,6 +26,14 @@ for name, expected, engines in [
     if name == "web":
         assert all(item["level"] == "warning" for item in results)
 
+for name, labels in [
+    ("direct", ["//:consumer"]),
+    ("graph", ["//:api"] * 3 + ["//:consumer"] * 3),
+]:
+    runs = json.loads((out / f"{name}.sarif").read_text())["runs"]
+    assert sorted(r["properties"]["bazelTarget"] for r in runs) == labels
+    assert (out / f"{name}.status").read_text().strip() == "0"
+
 page = (out / "overview.html").read_text()
 for marker in (
     "Bad.java:1",

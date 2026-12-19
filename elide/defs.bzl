@@ -49,12 +49,15 @@ load(
 )
 load(
     "//elide/rules:reports.bzl",
+    _elide_analysis_report = "elide_analysis_report",
     _elide_check = "elide_check",
+    _elide_check_aspect = "elide_check_aspect",
     _elide_check_test = "elide_check_test",
     _elide_html_report = "elide_html_report",
 )
 load(
     ":providers.bzl",
+    _ElideAnalysisInfo = "ElideAnalysisInfo",
     _ElideInfo = "ElideInfo",
     _ElideReportInfo = "ElideReportInfo",
     _ElideToolchainInfo = "ElideToolchainInfo",
@@ -85,3 +88,6 @@ ElideReportInfo = _ElideReportInfo
 elide_check = _elide_check
 elide_check_test = _elide_check_test
 elide_html_report = _elide_html_report
+ElideAnalysisInfo = _ElideAnalysisInfo
+elide_analysis_report = _elide_analysis_report
+elide_check_aspect = _elide_check_aspect

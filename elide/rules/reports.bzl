@@ -2,31 +2,39 @@
 """Read-only static analysis and offline reports."""
 
 load("@bazel_skylib//lib:shell.bzl", "shell")
-load("//elide:providers.bzl", "ElideReportInfo")
-load("//elide/private:compile_common.bzl", "TOOLCHAIN_TYPE")
+load("//elide:providers.bzl", "ElideAnalysisInfo", "ElideReportInfo")
+load("//elide/private:compile_common.bzl", "TOOLCHAIN_TYPE", "compile_classpath")
 
 _LANGUAGES = {"java": "java", "js": "javascript", "kt": "kotlin", "ts": "typescript"}
 
-def _check_impl(ctx):
+def _register_check(ctx, stem, srcs, data, only, fail_on, classpath, category):
     tool = ctx.toolchains[TOOLCHAIN_TYPE].elide_info
-    languages = sorted({_LANGUAGES[src.extension]: True for src in ctx.files.srcs})
+    languages = sorted({_LANGUAGES[src.extension]: True for src in srcs})
+    if not srcs:
+        fail("No checkable sources")
     if "java" in languages and "kotlin" in languages:
         fail("Check Java and Kotlin in separate targets")
-    if not ctx.attr.only or [c for c in ctx.attr.only if c not in ["fmt", "lint", "types"]]:
+    if not only or [c for c in only if c not in ["fmt", "lint", "types"]]:
         fail("only requires one or more of fmt, lint, types")
-    if "types" in ctx.attr.only and ("javascript" in languages or "typescript" in languages):
+    if "types" in only and ("javascript" in languages or "typescript" in languages):
         fail("rc.2 supports JavaScript and TypeScript fmt and lint only")
-    sarif = ctx.actions.declare_file(ctx.label.name + ".sarif")
-    status = ctx.actions.declare_file(ctx.label.name + ".status")
+    sarif = ctx.actions.declare_file(stem + ".sarif")
+    status = ctx.actions.declare_file(stem + ".status")
     args = ctx.actions.args()
     args.add("--binary", tool.binary)
     args.add("--sarif", sarif)
     args.add("--status", status)
     args.add("--lang", ",".join(languages))
-    args.add("--only", ",".join(ctx.attr.only))
-    args.add("--fail-on", ctx.attr.fail_on)
+    args.add("--only", ",".join(only))
+    args.add("--fail-on", fail_on)
+    args.add("--label", str(ctx.label).removeprefix("@@"))
+    if category == "types":
+        args.add("--jvm")
+        args.add_all(classpath, before_each = "--jar")
+    args.use_param_file("@%s")
+    args.set_param_file_format("multiline")
     paths = {}
-    for flag, inputs in [("--src", ctx.files.srcs), ("--data", ctx.files.data)]:
+    for flag, inputs in [("--src", srcs), ("--data", data)]:
         for f in inputs:
             if f.is_directory or f.short_path.startswith("../") or f.short_path in paths:
                 fail("Expected distinct workspace files, got " + f.short_path)
@@ -36,14 +44,19 @@ def _check_impl(ctx):
     ctx.actions.run(
         executable = ctx.attr._driver[DefaultInfo].files_to_run,
         arguments = [args],
-        inputs = depset(ctx.files.srcs + ctx.files.data, transitive = [tool.compile_tool_files]),
+        inputs = depset(srcs + data, transitive = [tool.compile_tool_files, classpath]),
         outputs = [sarif, status],
-        mnemonic = "ElideCheck",
+        mnemonic = {"check": "ElideCheck", "fmt": "ElideFormatCheck", "lint": "ElideLint", "types": "ElideTypeCheck"}[category],
+        progress_message = "Elide " + category + " %{label}",
     )
+    return ElideReportInfo(sarif = sarif, status = status)
+
+def _check_impl(ctx):
+    info = _register_check(ctx, ctx.label.name, ctx.files.srcs, ctx.files.data, ctx.attr.only, ctx.attr.fail_on, depset(), "check")
     return [
-        DefaultInfo(files = depset([sarif])),
-        OutputGroupInfo(sarif = depset([sarif]), status = depset([status])),
-        ElideReportInfo(sarif = sarif, status = status),
+        DefaultInfo(files = depset([info.sarif])),
+        OutputGroupInfo(sarif = depset([info.sarif]), elide_sarif = depset([info.sarif]), status = depset([info.status])),
+        info,
     ]
 
 elide_check = rule(
@@ -60,6 +73,110 @@ elide_check = rule(
     provides = [ElideReportInfo],
 )
 
+_CATEGORIES = ["fmt", "lint", "types"]
+
+def _edges(ctx, name):
+    value = getattr(ctx.rule.attr, name, [])
+    return value if type(value) == "list" else []
+
+def _aspect_impl(target, ctx):
+    # Never analyze tools, external repositories, or the report rules themselves.
+    if ctx.label.workspace_name or ElideReportInfo in target:
+        return []
+    deps = _edges(ctx, "deps") + _edges(ctx, "exports")
+    children = [dep[ElideAnalysisInfo] for dep in deps if ElideAnalysisInfo in dep]
+    sources = []
+    if "no-elide-check" not in getattr(ctx.rule.attr, "tags", []):
+        sources = [
+            f
+            for f in getattr(ctx.rule.files, "srcs", [])
+            if f.is_source and f.extension in _LANGUAGES and not f.short_path.startswith("../")
+        ]
+    direct = {}
+    transitive = {}
+    groups = {}
+    for category in _CATEGORIES:
+        outputs = []
+
+        # Do not mix JVM compilers or let one language hide a skipped engine.
+        for language in sorted({_LANGUAGES[f.extension]: True for f in sources}):
+            subset = [f for f in sources if _LANGUAGES[f.extension] == language]
+            if category == "types" and language not in ["java", "kotlin"]:
+                continue
+            stem = ctx.label.name + ".elide/" + language + "." + category
+            cp = compile_classpath(deps) if category == "types" else depset()
+            info = _register_check(ctx, stem, subset, [], [category], "error", cp, category)
+            outputs.append(info.sarif)
+        direct[category] = depset(outputs)
+        transitive[category] = depset(outputs, transitive = [c.transitive[category] for c in children])
+        groups["elide_" + category] = direct[category]
+        groups["elide_" + category + "_transitive"] = transitive[category]
+    groups["elide_check"] = depset(transitive = [direct["fmt"], direct["lint"]])
+    groups["elide_sarif"] = depset(transitive = [transitive["fmt"], transitive["lint"]])
+    return [
+        ElideAnalysisInfo(direct = direct, transitive = transitive, sources = sources),
+        OutputGroupInfo(**groups),
+    ]
+
+elide_check_aspect = aspect(
+    implementation = _aspect_impl,
+    attr_aspects = ["deps", "exports"],
+    attrs = {
+        "_driver": attr.label(default = "//elide/private/reports:check", cfg = "exec", executable = True),
+    },
+    toolchains = [TOOLCHAIN_TYPE],
+    provides = [ElideAnalysisInfo],
+    doc = "Expose direct and transitive formatting, lint and JVM type checks as lazy output groups.",
+)
+
+def _analysis_impl(ctx):
+    sources = []
+    for dep in ctx.attr.targets:
+        info = dep[ElideAnalysisInfo]
+        selected = info.transitive if ctx.attr.transitive else info.direct
+        for category in ctx.attr.only:
+            if category not in selected:
+                fail("Unknown check category " + category)
+            if not selected[category]:
+                fail("No eligible {} sources for {}".format(category, dep.label))
+            sources.append(selected[category])
+    reports = depset(transitive = sources)
+    sarif = ctx.actions.declare_file(ctx.label.name + ".sarif")
+    status = ctx.actions.declare_file(ctx.label.name + ".status")
+    args = ctx.actions.args()
+    args.add("--sarif", sarif)
+    args.add("--status", status)
+    args.add("--fail-on", ctx.attr.fail_on)
+    args.add_all(reports, before_each = "--merge")
+    args.use_param_file("@%s")
+    args.set_param_file_format("multiline")
+    ctx.actions.run(
+        executable = ctx.attr._driver[DefaultInfo].files_to_run,
+        inputs = reports,
+        outputs = [sarif, status],
+        arguments = [args],
+        mnemonic = "ElideMergeSarif",
+        progress_message = "Combining SARIF for %{label}",
+    )
+    return [
+        DefaultInfo(files = depset([sarif])),
+        ElideReportInfo(sarif = sarif, status = status),
+        OutputGroupInfo(sarif = depset([sarif]), status = depset([status]), elide_sarif = reports),
+    ]
+
+elide_analysis_report = rule(
+    implementation = _analysis_impl,
+    doc = "Check existing targets and merge their SARIF runs. Shared dependencies are included once.",
+    attrs = {
+        "fail_on": attr.string(default = "error", values = ["warning", "error"], doc = "Lowest failing severity. Changing this only re-evaluates the aggregate."),
+        "only": attr.string_list(default = ["fmt", "lint"], allow_empty = False, doc = "Categories to collect. types uses the JVM compile classpath."),
+        "targets": attr.label_list(mandatory = True, allow_empty = False, aspects = [elide_check_aspect], providers = [ElideAnalysisInfo], doc = "Targets with supported workspace sources."),
+        "transitive": attr.bool(default = False, doc = "Include deps and exports recursively."),
+        "_driver": attr.label(default = "//elide/private/reports:check", cfg = "exec", executable = True),
+    },
+    provides = [ElideReportInfo],
+)
+
 def _check_test_impl(ctx):
     info = ctx.attr.check[ElideReportInfo]
     script = ctx.actions.declare_file(ctx.label.name + ".sh")
@@ -67,6 +184,9 @@ def _check_test_impl(ctx):
         output = script,
         content = """#!/bin/sh
 set -eu
+if [ -n "${{TEST_UNDECLARED_OUTPUTS_DIR:-}}" ]; then
+    cp {sarif} "$TEST_UNDECLARED_OUTPUTS_DIR/check.sarif"
+fi
 read -r status < {status}
 if [ "$status" != 0 ]; then
     cat {sarif} >&2
@@ -101,8 +221,9 @@ def _html_impl(ctx):
         inputs = inputs,
         outputs = [output],
         mnemonic = "ElideHtmlReport",
+        progress_message = "Rendering Elide reports for %{label}",
     )
-    return [DefaultInfo(files = depset([output]))]
+    return [DefaultInfo(files = depset([output])), OutputGroupInfo(elide_html = depset([output]))]
 
 elide_html_report = rule(
     implementation = _html_impl,

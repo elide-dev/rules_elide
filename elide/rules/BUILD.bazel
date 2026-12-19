@@ -61,6 +61,8 @@ bzl_library(
     name = "format",
     srcs = ["format.bzl"],
     deps = [
+        ":reports",
+        "//elide:providers",
         "//elide/private:compile_common",
         "@bazel_skylib//lib:shell",
     ],

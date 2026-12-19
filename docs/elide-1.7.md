@@ -100,3 +100,49 @@ For a standalone CLI check, run
 The probe compares formatting reports across two roots with spaces in source
 paths. Use `--require-html` to test for native CLI support in a future release.
 See the [generated rule reference](reports.md) for all attributes.
+
+## Analyze an existing target
+
+From a consuming workspace with the rc.2 toolchain registered, select just
+the actions you need. This invocation checks formatting without editing files.
+
+```sh
+bazel build //app:lib \
+  --aspects=@rules_elide//elide:aspects.bzl%elide_check_aspect \
+  --output_groups=elide_fmt
+```
+
+Choose `elide_fmt`, `elide_lint`, or `elide_types` for direct sources.
+Append `_transitive` to any of those groups to include dependencies and
+exports. `elide_check` selects direct formatting and lint. `elide_sarif`
+collects both recursively. Use a leading `+` to keep normal build outputs too.
+These groups produce reports even for findings. Use a named test for enforcement.
+
+```starlark
+load("@rules_elide//elide:defs.bzl", "elide_analysis_report", "elide_check_test", "elide_format", "elide_html_report")
+
+elide_analysis_report(
+    name = "analysis",
+    targets = [":lib"],
+    only = ["fmt", "lint", "types"],
+    transitive = True,
+    fail_on = "warning",
+)
+elide_check_test(name = "analysis_test", check = ":analysis")
+elide_html_report(name = "analysis_html", check = [":analysis"])
+elide_format(name = "fix", target = ":lib")
+```
+
+Run `bazel run //app:fix` to edit only the target's direct eligible files.
+The aspect reads workspace Java, Kotlin, JavaScript and TypeScript files in
+`srcs`. It skips generated and external files and targets tagged
+`no-elide-check`. JVM type checks use `jvmcheck` with declared dependency
+jars. They analyze each language separately without processors or compiler
+plugins. A raw aspect group can be empty. A named report requires eligible
+inputs for each requested category per root.
+
+Each target, language and category has a separate cacheable action. Only
+type checks depend on compile jars. Shared dependencies contribute once.
+The merge applies the severity threshold and preserves the originating label
+in each SARIF run's `properties.bazelTarget`. The verdict test attaches
+`check.sarif` to Bazel's test outputs.

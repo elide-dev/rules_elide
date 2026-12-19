@@ -106,9 +106,9 @@ fi
 if [[ "$suite" == reports || "$suite" == all ]]; then
   (
     cd "$repo/e2e/reports"
-    bazel build :overview :quality :findings :web :kotlin :reference :standard \
+    bazel build :graph :direct :fmt_consumer :overview :quality :findings :web :kotlin :reference :standard \
       --output_groups=+status --remote_download_outputs=all "$@"
-    bazel test :quality_test "$@"
+    bazel test :direct_test :quality_test "$@"
     failure_log="$(mktemp)"
     trap 'rm -f "$failure_log"' EXIT
     if bazel test :findings_test --test_output=errors "$@" >"$failure_log" 2>&1 ||
