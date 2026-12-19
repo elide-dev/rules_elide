@@ -950,7 +950,7 @@ def build_launcher(ctx, output_jar):
     ctx.actions.write(output = launcher, content = content, is_executable = True)
     runfiles = ctx.runfiles(
         files = [output_jar, launcher],
-        transitive_files = depset(transitive = [elide.tool_files, classpath]),
+        transitive_files = depset(transitive = [elide.compile_tool_files, classpath]),
     ).merge(ctx.attr._runfiles_library[DefaultInfo].default_runfiles)
     return launcher, runfiles
 
@@ -959,12 +959,7 @@ def build_launcher(ctx, output_jar):
 _TEST_LAUNCHER_TEMPLATE_SH = """\
 #!/usr/bin/env bash
 {runfiles_init}
-# `elide java` runs the test and needs an external JDK (it probes JAVA_HOME).
-# Ship a Bazel JDK in the launcher's runfiles and point JAVA_HOME at it, so the
-# test does not depend on a system JDK on PATH — e.g. on remote executors / CI
-# containers with a scrubbed environment. (Mirrors //elide/kotlin/toolchain.bzl.)
-_elide_java_bin="$(rlocation {jdk_java})"
-export JAVA_HOME="$(dirname "$(dirname "$_elide_java_bin")")"
+{java_setup}
 # Bazel test runner contract: honour TEST_TMPDIR, XML_OUTPUT_FILE, TEST_FILTER.
 reports_dir="${{TEST_TMPDIR:-/tmp}}/reports"
 mkdir -p "$reports_dir"
@@ -1068,7 +1063,10 @@ def build_test_launcher(ctx, output_jar):
         jvm_flags = "".join([shell.quote(f) + " " for f in ctx.attr.jvm_flags])
         content = _TEST_LAUNCHER_TEMPLATE_SH.format(
             runfiles_init = _RUNFILES_INIT,
-            jdk_java = shell.quote(jdk_java),
+            java_setup = "unset JAVA_HOME GRAALVM_HOME" if elide.bundled_java else (
+                '_elide_java_bin="$(rlocation ' + shell.quote(jdk_java) + ')"\n' +
+                'export JAVA_HOME="$(dirname "$(dirname "$_elide_java_bin")")"'
+            ),
             elide = shell.quote(elide.binary.short_path),
             jvm_flags = jvm_flags,
             classpath = shell.quote(classpath_str),
@@ -1078,7 +1076,7 @@ def build_test_launcher(ctx, output_jar):
     ctx.actions.write(output = launcher, content = content, is_executable = True)
     runfiles = ctx.runfiles(
         files = [output_jar, launcher],
-        transitive_files = depset(transitive = [elide.tool_files, classpath, jdk.files]),
+        transitive_files = depset(transitive = [elide.compile_tool_files, classpath] + ([] if elide.bundled_java and not is_win else [jdk.files])),
     ).merge(ctx.attr._runfiles_library[DefaultInfo].default_runfiles)
     return launcher, runfiles
 

@@ -6,6 +6,11 @@ package(default_visibility = ["//visibility:public"])
 toolchain_type(name = "toolchain_type")
 
 string_flag(
+    name = "apple_sdk_root",
+    build_setting_default = "",
+)
+
+string_flag(
     name = "graalvm_home",
     build_setting_default = "",
 )
@@ -99,6 +104,7 @@ bzl_library(
         "//elide/rules:native_image",
         "//elide/rules:processing",
         "//elide/rules:reports",
+        "//elide/rules:web",
         "@bazel_skylib//rules:common_settings",
     ],
 )

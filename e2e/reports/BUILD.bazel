@@ -1,4 +1,4 @@
-load("@rules_elide//elide:defs.bzl", "elide_analysis_report", "elide_check", "elide_check_test", "elide_format", "elide_html_report", "elide_javadoc")
+load("@rules_elide//elide:defs.bzl", "elide_analysis_report", "elide_check", "elide_check_test", "elide_format", "elide_format_patch", "elide_html_report", "elide_javadoc")
 load("@rules_java//java:java_library.bzl", "java_library")
 
 elide_javadoc(
@@ -113,4 +113,32 @@ elide_check_test(
 elide_format(
     name = "fmt_consumer",
     target = ":consumer",
+)
+
+filegroup(
+    name = "messy",
+    srcs = ["Bad.java"],
+)
+
+elide_format_patch(
+    name = "fixes",
+    targets = [":messy"],
+)
+
+elide_analysis_report(
+    name = "before",
+    only = ["fmt"],
+    targets = [":messy"],
+)
+
+elide_analysis_report(
+    name = "after",
+    baseline = ":before",
+    only = ["fmt"],
+    targets = [":messy"],
+)
+
+elide_check_test(
+    name = "after_test",
+    check = ":after",
 )

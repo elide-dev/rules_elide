@@ -12,7 +12,7 @@ Downstream users should load all symbols from this file. Internal paths under
 <pre>
 load("@rules_elide//elide:defs.bzl", "elide_analysis_report")
 
-elide_analysis_report(<a href="#elide_analysis_report-name">name</a>, <a href="#elide_analysis_report-fail_on">fail_on</a>, <a href="#elide_analysis_report-only">only</a>, <a href="#elide_analysis_report-targets">targets</a>, <a href="#elide_analysis_report-transitive">transitive</a>)
+elide_analysis_report(<a href="#elide_analysis_report-name">name</a>, <a href="#elide_analysis_report-baseline">baseline</a>, <a href="#elide_analysis_report-fail_on">fail_on</a>, <a href="#elide_analysis_report-only">only</a>, <a href="#elide_analysis_report-targets">targets</a>, <a href="#elide_analysis_report-transitive">transitive</a>)
 </pre>
 
 Check existing targets and merge their SARIF runs. Shared dependencies are included once.
@@ -23,6 +23,7 @@ Check existing targets and merge their SARIF runs. Shared dependencies are inclu
 | Name  | Description | Type | Mandatory | Default |
 | :------------- | :------------- | :------------- | :------------- | :------------- |
 | <a id="elide_analysis_report-name"></a>name |  A unique name for this target.   | <a href="https://bazel.build/concepts/labels#target-names">Name</a> | required |  |
+| <a id="elide_analysis_report-baseline"></a>baseline |  Prior rules_elide report with fingerprints. Only new findings count against the test threshold.   | <a href="https://bazel.build/concepts/labels">Label</a> | optional |  `None`  |
 | <a id="elide_analysis_report-fail_on"></a>fail_on |  Lowest failing severity. Changing this only re-evaluates the aggregate.   | String | optional |  `"error"`  |
 | <a id="elide_analysis_report-only"></a>only |  Categories to collect. types uses the JVM compile classpath.   | List of strings | optional |  `["fmt", "lint"]`  |
 | <a id="elide_analysis_report-targets"></a>targets |  Targets with supported workspace sources.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | required |  |
@@ -196,6 +197,27 @@ elide_format(<a href="#elide_format-name">name</a>, <a href="#elide_format-srcs"
 | <a id="elide_format-name"></a>name |  A unique name for this target.   | <a href="https://bazel.build/concepts/labels#target-names">Name</a> | required |  |
 | <a id="elide_format-srcs"></a>srcs |  Source files to format. All must be .java or all .kt/.kts.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
 | <a id="elide_format-target"></a>target |  Format the direct workspace sources of an existing target with elide fmt. Requires Elide 1.7.   | <a href="https://bazel.build/concepts/labels">Label</a> | optional |  `None`  |
+
+
+<a id="elide_format_patch"></a>
+
+## elide_format_patch
+
+<pre>
+load("@rules_elide//elide:defs.bzl", "elide_format_patch")
+
+elide_format_patch(<a href="#elide_format_patch-name">name</a>, <a href="#elide_format_patch-targets">targets</a>)
+</pre>
+
+Generate a unified patch from cached formatter findings for direct target sources without modifying them.
+
+**ATTRIBUTES**
+
+
+| Name  | Description | Type | Mandatory | Default |
+| :------------- | :------------- | :------------- | :------------- | :------------- |
+| <a id="elide_format_patch-name"></a>name |  A unique name for this target.   | <a href="https://bazel.build/concepts/labels#target-names">Name</a> | required |  |
+| <a id="elide_format_patch-targets"></a>targets |  Workspace source targets to format.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | required |  |
 
 
 <a id="elide_html_report"></a>
@@ -504,6 +526,111 @@ elide_jextract(<a href="#elide_jextract-name">name</a>, <a href="#elide_jextract
 | <a id="elide_jextract-package"></a>package |  Generated Java package.   | String | optional |  `""`  |
 
 
+<a id="elide_js_binary"></a>
+
+## elide_js_binary
+
+<pre>
+load("@rules_elide//elide:defs.bzl", "elide_js_binary")
+
+elide_js_binary(<a href="#elide_js_binary-name">name</a>, <a href="#elide_js_binary-deps">deps</a>, <a href="#elide_js_binary-srcs">srcs</a>, <a href="#elide_js_binary-data">data</a>, <a href="#elide_js_binary-entry_point">entry_point</a>, <a href="#elide_js_binary-npm">npm</a>)
+</pre>
+
+Run a JavaScript or TypeScript entry point under Elide with declared inputs.
+
+**ATTRIBUTES**
+
+
+| Name  | Description | Type | Mandatory | Default |
+| :------------- | :------------- | :------------- | :------------- | :------------- |
+| <a id="elide_js_binary-name"></a>name |  A unique name for this target.   | <a href="https://bazel.build/concepts/labels#target-names">Name</a> | required |  |
+| <a id="elide_js_binary-deps"></a>deps |  Elide JS or TypeScript source libraries.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
+| <a id="elide_js_binary-srcs"></a>srcs |  Direct JavaScript or TypeScript sources.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
+| <a id="elide_js_binary-data"></a>data |  Declared project files, including tsconfig.json and assets.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
+| <a id="elide_js_binary-entry_point"></a>entry_point |  Program entry source.   | <a href="https://bazel.build/concepts/labels">Label</a> | required |  |
+| <a id="elide_js_binary-npm"></a>npm |  Linked rules_js node_modules package targets.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
+
+
+<a id="elide_js_bundle"></a>
+
+## elide_js_bundle
+
+<pre>
+load("@rules_elide//elide:defs.bzl", "elide_js_bundle")
+
+elide_js_bundle(<a href="#elide_js_bundle-name">name</a>, <a href="#elide_js_bundle-deps">deps</a>, <a href="#elide_js_bundle-srcs">srcs</a>, <a href="#elide_js_bundle-data">data</a>, <a href="#elide_js_bundle-defines">defines</a>, <a href="#elide_js_bundle-entry_point">entry_point</a>, <a href="#elide_js_bundle-external">external</a>, <a href="#elide_js_bundle-format">format</a>, <a href="#elide_js_bundle-minify">minify</a>, <a href="#elide_js_bundle-npm">npm</a>,
+                <a href="#elide_js_bundle-platform">platform</a>, <a href="#elide_js_bundle-sourcemap">sourcemap</a>)
+</pre>
+
+Bundle JS or TypeScript with the Elide distribution. Returns a directory containing the bundle and optional source map.
+
+**ATTRIBUTES**
+
+
+| Name  | Description | Type | Mandatory | Default |
+| :------------- | :------------- | :------------- | :------------- | :------------- |
+| <a id="elide_js_bundle-name"></a>name |  A unique name for this target.   | <a href="https://bazel.build/concepts/labels#target-names">Name</a> | required |  |
+| <a id="elide_js_bundle-deps"></a>deps |  Elide JS or TypeScript source libraries.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
+| <a id="elide_js_bundle-srcs"></a>srcs |  Direct JavaScript or TypeScript sources.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
+| <a id="elide_js_bundle-data"></a>data |  Declared project files, including tsconfig.json and assets.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
+| <a id="elide_js_bundle-defines"></a>defines |  Global substitutions expressed as JavaScript.   | <a href="https://bazel.build/rules/lib/core/dict">Dictionary: String -> String</a> | optional |  `{}`  |
+| <a id="elide_js_bundle-entry_point"></a>entry_point |  Program entry source.   | <a href="https://bazel.build/concepts/labels">Label</a> | required |  |
+| <a id="elide_js_bundle-external"></a>external |  Imports to leave unbundled.   | List of strings | optional |  `[]`  |
+| <a id="elide_js_bundle-format"></a>format |  Output module format.   | String | optional |  `"esm"`  |
+| <a id="elide_js_bundle-minify"></a>minify |  Minify the output.   | Boolean | optional |  `True`  |
+| <a id="elide_js_bundle-npm"></a>npm |  Linked rules_js node_modules package targets.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
+| <a id="elide_js_bundle-platform"></a>platform |  Import resolution platform.   | String | optional |  `"browser"`  |
+| <a id="elide_js_bundle-sourcemap"></a>sourcemap |  Source map mode.   | String | optional |  `"none"`  |
+
+
+<a id="elide_js_library"></a>
+
+## elide_js_library
+
+<pre>
+load("@rules_elide//elide:defs.bzl", "elide_js_library")
+
+elide_js_library(<a href="#elide_js_library-name">name</a>, <a href="#elide_js_library-deps">deps</a>, <a href="#elide_js_library-srcs">srcs</a>, <a href="#elide_js_library-data">data</a>, <a href="#elide_js_library-npm">npm</a>)
+</pre>
+
+Collect a JS/TS source graph without invoking a compiler.
+
+**ATTRIBUTES**
+
+
+| Name  | Description | Type | Mandatory | Default |
+| :------------- | :------------- | :------------- | :------------- | :------------- |
+| <a id="elide_js_library-name"></a>name |  A unique name for this target.   | <a href="https://bazel.build/concepts/labels#target-names">Name</a> | required |  |
+| <a id="elide_js_library-deps"></a>deps |  Elide JS or TypeScript source libraries.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
+| <a id="elide_js_library-srcs"></a>srcs |  Direct JavaScript or TypeScript sources.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
+| <a id="elide_js_library-data"></a>data |  Declared project files, including tsconfig.json and assets.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
+| <a id="elide_js_library-npm"></a>npm |  Linked rules_js node_modules package targets.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
+
+
+<a id="elide_js_test"></a>
+
+## elide_js_test
+
+<pre>
+load("@rules_elide//elide:defs.bzl", "elide_js_test")
+
+elide_js_test(<a href="#elide_js_test-name">name</a>, <a href="#elide_js_test-deps">deps</a>, <a href="#elide_js_test-srcs">srcs</a>, <a href="#elide_js_test-data">data</a>, <a href="#elide_js_test-npm">npm</a>)
+</pre>
+
+Run JS/TS tests under Elide, publish JUnit XML and record LCOV when coverage is enabled.
+
+**ATTRIBUTES**
+
+
+| Name  | Description | Type | Mandatory | Default |
+| :------------- | :------------- | :------------- | :------------- | :------------- |
+| <a id="elide_js_test-name"></a>name |  A unique name for this target.   | <a href="https://bazel.build/concepts/labels#target-names">Name</a> | required |  |
+| <a id="elide_js_test-deps"></a>deps |  Elide JS or TypeScript source libraries.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
+| <a id="elide_js_test-srcs"></a>srcs |  Direct JavaScript or TypeScript sources.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
+| <a id="elide_js_test-data"></a>data |  Declared project files, including tsconfig.json and assets.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
+| <a id="elide_js_test-npm"></a>npm |  Linked rules_js node_modules package targets.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
+
+
 <a id="elide_kapt"></a>
 
 ## elide_kapt
@@ -755,8 +882,9 @@ elide_native_image(<a href="#elide_native_image-name">name</a>, <a href="#elide_
 <pre>
 load("@rules_elide//elide:defs.bzl", "elide_toolchain")
 
-elide_toolchain(<a href="#elide_toolchain-name">name</a>, <a href="#elide_toolchain-binary">binary</a>, <a href="#elide_toolchain-cc_compiler">cc_compiler</a>, <a href="#elide_toolchain-cc_tool_files">cc_tool_files</a>, <a href="#elide_toolchain-compile_tool_files">compile_tool_files</a>, <a href="#elide_toolchain-jextract_tool_files">jextract_tool_files</a>,
-                <a href="#elide_toolchain-kotlin_stdlib">kotlin_stdlib</a>, <a href="#elide_toolchain-python_tool_files">python_tool_files</a>, <a href="#elide_toolchain-tool_files">tool_files</a>, <a href="#elide_toolchain-unified_compile_tool_files">unified_compile_tool_files</a>, <a href="#elide_toolchain-version">version</a>)
+elide_toolchain(<a href="#elide_toolchain-name">name</a>, <a href="#elide_toolchain-binary">binary</a>, <a href="#elide_toolchain-bundled_java_files">bundled_java_files</a>, <a href="#elide_toolchain-cc_compiler">cc_compiler</a>, <a href="#elide_toolchain-cc_tool_files">cc_tool_files</a>, <a href="#elide_toolchain-compile_tool_files">compile_tool_files</a>,
+                <a href="#elide_toolchain-jextract_tool_files">jextract_tool_files</a>, <a href="#elide_toolchain-kotlin_stdlib">kotlin_stdlib</a>, <a href="#elide_toolchain-python_tool_files">python_tool_files</a>, <a href="#elide_toolchain-tool_files">tool_files</a>,
+                <a href="#elide_toolchain-unified_compile_tool_files">unified_compile_tool_files</a>, <a href="#elide_toolchain-version">version</a>, <a href="#elide_toolchain-web_tool_files">web_tool_files</a>)
 </pre>
 
 
@@ -768,6 +896,7 @@ elide_toolchain(<a href="#elide_toolchain-name">name</a>, <a href="#elide_toolch
 | :------------- | :------------- | :------------- | :------------- | :------------- |
 | <a id="elide_toolchain-name"></a>name |  A unique name for this target.   | <a href="https://bazel.build/concepts/labels#target-names">Name</a> | required |  |
 | <a id="elide_toolchain-binary"></a>binary |  Executable target for the elide binary.   | <a href="https://bazel.build/concepts/labels">Label</a> | required |  |
+| <a id="elide_toolchain-bundled_java_files"></a>bundled_java_files |  Bundled Java launcher and module image for self-contained JVM execution. Include these in compile_tool_files.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
 | <a id="elide_toolchain-cc_compiler"></a>cc_compiler |  At most one file: the bundled clang driver used by elide_cc_binary. Downloaded toolchains use elide_cc_compiler, which is empty when the distribution has no LLVM toolchain.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
 | <a id="elide_toolchain-cc_tool_files"></a>cc_tool_files |  Inputs for C compile/link actions (lld, clang resource headers, runtimes, sysroot). Downloaded toolchains use elide_cc_files.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
 | <a id="elide_toolchain-compile_tool_files"></a>compile_tool_files |  Inputs for JVM compile actions (javac, kotlinc, jar). Should reference the elide_compile_files filegroup.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
@@ -777,6 +906,7 @@ elide_toolchain(<a href="#elide_toolchain-name">name</a>, <a href="#elide_toolch
 | <a id="elide_toolchain-tool_files"></a>tool_files |  Inputs for native-image actions (includes lib/svm, include/). Should reference the elide_native_image_files filegroup.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
 | <a id="elide_toolchain-unified_compile_tool_files"></a>unified_compile_tool_files |  Distribution inputs for the in-process unified JVM compiler. Defaults to compile_tool_files.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
 | <a id="elide_toolchain-version"></a>version |  Semantic version of the elide binary.   | String | required |  |
+| <a id="elide_toolchain-web_tool_files"></a>web_tool_files |  Standalone JS engine and bundler inputs. Defaults to compile_tool_files.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
 
 
 <a id="ElideAnalysisInfo"></a>
@@ -849,9 +979,9 @@ Machine-readable check result and its independently enforceable verdict.
 <pre>
 load("@rules_elide//elide:defs.bzl", "ElideToolchainInfo")
 
-ElideToolchainInfo(<a href="#ElideToolchainInfo-binary">binary</a>, <a href="#ElideToolchainInfo-cc_compiler">cc_compiler</a>, <a href="#ElideToolchainInfo-cc_tool_files">cc_tool_files</a>, <a href="#ElideToolchainInfo-compile_tool_files">compile_tool_files</a>, <a href="#ElideToolchainInfo-jextract_tool_files">jextract_tool_files</a>,
-                   <a href="#ElideToolchainInfo-kotlin_stdlib_jars">kotlin_stdlib_jars</a>, <a href="#ElideToolchainInfo-python_tool_files">python_tool_files</a>, <a href="#ElideToolchainInfo-tool_files">tool_files</a>, <a href="#ElideToolchainInfo-unified_compile_tool_files">unified_compile_tool_files</a>,
-                   <a href="#ElideToolchainInfo-version">version</a>)
+ElideToolchainInfo(<a href="#ElideToolchainInfo-binary">binary</a>, <a href="#ElideToolchainInfo-bundled_java">bundled_java</a>, <a href="#ElideToolchainInfo-cc_compiler">cc_compiler</a>, <a href="#ElideToolchainInfo-cc_tool_files">cc_tool_files</a>, <a href="#ElideToolchainInfo-compile_tool_files">compile_tool_files</a>,
+                   <a href="#ElideToolchainInfo-jextract_tool_files">jextract_tool_files</a>, <a href="#ElideToolchainInfo-kotlin_stdlib_jars">kotlin_stdlib_jars</a>, <a href="#ElideToolchainInfo-python_tool_files">python_tool_files</a>, <a href="#ElideToolchainInfo-tool_files">tool_files</a>,
+                   <a href="#ElideToolchainInfo-unified_compile_tool_files">unified_compile_tool_files</a>, <a href="#ElideToolchainInfo-version">version</a>, <a href="#ElideToolchainInfo-web_tool_files">web_tool_files</a>)
 </pre>
 
 Resolved Elide toolchain information.
@@ -861,6 +991,7 @@ Resolved Elide toolchain information.
 | Name  | Description |
 | :------------- | :------------- |
 | <a id="ElideToolchainInfo-binary"></a>binary |  File. The elide binary executable.    |
+| <a id="ElideToolchainInfo-bundled_java"></a>bundled_java |  bool. Distribution contains both the Java launcher and JDK module image.    |
 | <a id="ElideToolchainInfo-cc_compiler"></a>cc_compiler |  File or None. Bundled LLVM clang driver for C compile/link actions, if the distribution has one.    |
 | <a id="ElideToolchainInfo-cc_tool_files"></a>cc_tool_files |  depset[File]. Inputs for C compile/link actions: clang, lld, resource headers, runtimes, and sysroot.    |
 | <a id="ElideToolchainInfo-compile_tool_files"></a>compile_tool_files |  depset[File]. Inputs for JVM compile actions (javac, kotlinc, jar). Excludes LLVM and native-image-only subtrees (lib/llvm, lib/static, lib/svm, lib/truffle, doc).    |
@@ -870,6 +1001,26 @@ Resolved Elide toolchain information.
 | <a id="ElideToolchainInfo-tool_files"></a>tool_files |  depset[File]. Inputs for native-image actions (includes lib/svm, include/).    |
 | <a id="ElideToolchainInfo-unified_compile_tool_files"></a>unified_compile_tool_files |  depset[File]. Distribution inputs for the unified JVM compiler.    |
 | <a id="ElideToolchainInfo-version"></a>version |  string. Semantic version of the elide binary.    |
+| <a id="ElideToolchainInfo-web_tool_files"></a>web_tool_files |  depset[File]. Standalone JavaScript tooling inputs.    |
+
+
+<a id="ElideWebInfo"></a>
+
+## ElideWebInfo
+
+<pre>
+load("@rules_elide//elide:defs.bzl", "ElideWebInfo")
+
+ElideWebInfo(<a href="#ElideWebInfo-files">files</a>)
+</pre>
+
+Source and package inputs for Elide web operations.
+
+**FIELDS**
+
+| Name  | Description |
+| :------------- | :------------- |
+| <a id="ElideWebInfo-files"></a>files |  depset[File]. Source files, linked packages and project data.    |
 
 
 <a id="elide_check_aspect"></a>

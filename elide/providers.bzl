@@ -6,6 +6,7 @@ ElideToolchainInfo = provider(
     doc = "Resolved Elide toolchain information.",
     fields = {
         "binary": "File. The elide binary executable.",
+        "bundled_java": "bool. Distribution contains both the Java launcher and JDK module image.",
         "cc_compiler": "File or None. Bundled LLVM clang driver for C compile/link actions, if the distribution has one.",
         "cc_tool_files": "depset[File]. Inputs for C compile/link actions: clang, lld, resource headers, runtimes, and sysroot.",
         "compile_tool_files": "depset[File]. Inputs for JVM compile actions (javac, kotlinc, jar). " +
@@ -16,6 +17,7 @@ ElideToolchainInfo = provider(
         "tool_files": "depset[File]. Inputs for native-image actions (includes lib/svm, include/).",
         "unified_compile_tool_files": "depset[File]. Distribution inputs for the unified JVM compiler.",
         "version": "string. Semantic version of the elide binary.",
+        "web_tool_files": "depset[File]. Standalone JavaScript tooling inputs.",
     },
 )
 
@@ -45,4 +47,9 @@ ElideAnalysisInfo = provider(
         "sources": "Direct workspace sources eligible for explicit in-place formatting.",
         "transitive": "Dict of category to depset including dependencies and exports.",
     },
+)
+
+ElideWebInfo = provider(
+    doc = "Source and package inputs for Elide web operations.",
+    fields = {"files": "depset[File]. Source files, linked packages and project data."},
 )

@@ -93,6 +93,8 @@ bazel run //:app
 | `elide_kotlin_test`   | `_library` + JUnit Platform launcher                              | [docs/kotlin.md](docs/kotlin.md) |
 | `elide_native_image`  | Native AOT binary from JavaInfo deps (via `elide native-image`)   | [docs/native_image.md](docs/native_image.md) |
 | `elide_cc_binary`     | Hermetic C executable built with Elide's bundled clang/lld/sysroot (Linux) | [docs/c.md](docs/c.md) |
+| `elide_js_library`, `elide_js_binary`, `elide_js_test`, `elide_js_bundle` | JavaScript and TypeScript execution, testing, coverage and bundling | [Web rules](docs/web.md) |
+| `elide_format_patch` | Generate a reviewable unified diff from formatter diagnostics | [Formatting](docs/format.md) |
 | `elide_install`, `elide_maven_lock_test` | Resolve packages and verify lock exports | [docs/dependencies.md](docs/dependencies.md) |
 | `elide_check`, `elide_analysis_report`, `elide_check_test` | Read-only SARIF analysis and a separate verdict test | [docs/reports.md](docs/reports.md) |
 | `elide_html_report` | Standalone HTML from check/build SARIF, JUnit XML and LCOV | [docs/reports.md](docs/reports.md) |
@@ -297,7 +299,8 @@ not mix languages — split into two `elide_format` targets if needed.
 Compiler actions declare their toolchain files and select an execution platform
 through Bazel constraints. Python runtime files are selected for the target
 platform and carried in runfiles. The Python shell bootstrap does not require
-host Python; native-image still needs further hermetic JDK/C toolchain work.
+host Python. Native Image defaults to bundled Java and LLVM. Apple builds
+require an explicit SDK. See [execution and caching](docs/execution.md).
 
 The repository has a BuildBuddy RBE fixture, but that does not validate every
 new JVM tool or Python target remotely. See [the coverage map](docs/testing.md)

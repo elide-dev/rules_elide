@@ -32,6 +32,21 @@ filegroup(
     data = [":elide_compile_files"],
 )
 
+# JS operations use the native launcher, runtime and JS engines. No JDK
+# module image, Kotlin compiler, Python overlay or native-image backend.
+filegroup(
+    name = "elide_web_files",
+    srcs = ["{binary_path}"] + glob([
+        "lib/libelide*", "lib/libjstools*", "lib/libjsruntime*",
+        "bin/*elide*.dll", "bin/*jstools*.dll",
+    ], allow_empty = True),
+)
+
+filegroup(
+    name = "elide_bundled_java",
+    srcs = glob(["bin/java.bin", "bin/java.exe", "lib/modules"], allow_empty = True),
+)
+
 # Minimal input set for JVM compile actions (elide javac, kotlinc, jar, and
 # `elide java`, which loads conf/security/java.security from its home).
 # Excludes: doc/ (HTML docs), lib/svm/ + lib/truffle/ + lib/static/ (native-image),

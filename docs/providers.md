@@ -72,9 +72,9 @@ Machine-readable check result and its independently enforceable verdict.
 <pre>
 load("@rules_elide//elide:providers.bzl", "ElideToolchainInfo")
 
-ElideToolchainInfo(<a href="#ElideToolchainInfo-binary">binary</a>, <a href="#ElideToolchainInfo-cc_compiler">cc_compiler</a>, <a href="#ElideToolchainInfo-cc_tool_files">cc_tool_files</a>, <a href="#ElideToolchainInfo-compile_tool_files">compile_tool_files</a>, <a href="#ElideToolchainInfo-jextract_tool_files">jextract_tool_files</a>,
-                   <a href="#ElideToolchainInfo-kotlin_stdlib_jars">kotlin_stdlib_jars</a>, <a href="#ElideToolchainInfo-python_tool_files">python_tool_files</a>, <a href="#ElideToolchainInfo-tool_files">tool_files</a>, <a href="#ElideToolchainInfo-unified_compile_tool_files">unified_compile_tool_files</a>,
-                   <a href="#ElideToolchainInfo-version">version</a>)
+ElideToolchainInfo(<a href="#ElideToolchainInfo-binary">binary</a>, <a href="#ElideToolchainInfo-bundled_java">bundled_java</a>, <a href="#ElideToolchainInfo-cc_compiler">cc_compiler</a>, <a href="#ElideToolchainInfo-cc_tool_files">cc_tool_files</a>, <a href="#ElideToolchainInfo-compile_tool_files">compile_tool_files</a>,
+                   <a href="#ElideToolchainInfo-jextract_tool_files">jextract_tool_files</a>, <a href="#ElideToolchainInfo-kotlin_stdlib_jars">kotlin_stdlib_jars</a>, <a href="#ElideToolchainInfo-python_tool_files">python_tool_files</a>, <a href="#ElideToolchainInfo-tool_files">tool_files</a>,
+                   <a href="#ElideToolchainInfo-unified_compile_tool_files">unified_compile_tool_files</a>, <a href="#ElideToolchainInfo-version">version</a>, <a href="#ElideToolchainInfo-web_tool_files">web_tool_files</a>)
 </pre>
 
 Resolved Elide toolchain information.
@@ -84,6 +84,7 @@ Resolved Elide toolchain information.
 | Name  | Description |
 | :------------- | :------------- |
 | <a id="ElideToolchainInfo-binary"></a>binary |  File. The elide binary executable.    |
+| <a id="ElideToolchainInfo-bundled_java"></a>bundled_java |  bool. Distribution contains both the Java launcher and JDK module image.    |
 | <a id="ElideToolchainInfo-cc_compiler"></a>cc_compiler |  File or None. Bundled LLVM clang driver for C compile/link actions, if the distribution has one.    |
 | <a id="ElideToolchainInfo-cc_tool_files"></a>cc_tool_files |  depset[File]. Inputs for C compile/link actions: clang, lld, resource headers, runtimes, and sysroot.    |
 | <a id="ElideToolchainInfo-compile_tool_files"></a>compile_tool_files |  depset[File]. Inputs for JVM compile actions (javac, kotlinc, jar). Excludes LLVM and native-image-only subtrees (lib/llvm, lib/static, lib/svm, lib/truffle, doc).    |
@@ -93,3 +94,23 @@ Resolved Elide toolchain information.
 | <a id="ElideToolchainInfo-tool_files"></a>tool_files |  depset[File]. Inputs for native-image actions (includes lib/svm, include/).    |
 | <a id="ElideToolchainInfo-unified_compile_tool_files"></a>unified_compile_tool_files |  depset[File]. Distribution inputs for the unified JVM compiler.    |
 | <a id="ElideToolchainInfo-version"></a>version |  string. Semantic version of the elide binary.    |
+| <a id="ElideToolchainInfo-web_tool_files"></a>web_tool_files |  depset[File]. Standalone JavaScript tooling inputs.    |
+
+
+<a id="ElideWebInfo"></a>
+
+## ElideWebInfo
+
+<pre>
+load("@rules_elide//elide:providers.bzl", "ElideWebInfo")
+
+ElideWebInfo(<a href="#ElideWebInfo-files">files</a>)
+</pre>
+
+Source and package inputs for Elide web operations.
+
+**FIELDS**
+
+| Name  | Description |
+| :------------- | :------------- |
+| <a id="ElideWebInfo-files"></a>files |  depset[File]. Source files, linked packages and project data.    |

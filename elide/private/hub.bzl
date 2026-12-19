@@ -20,6 +20,8 @@ elide_toolchain(
     cc_compiler = ["@{repo}//:elide_cc_compiler"],
     cc_tool_files = ["@{repo}//:elide_cc_files"],
     compile_tool_files = ["@{repo}//:elide_compile_files"],
+    web_tool_files = ["@{repo}//:elide_web_files"],
+    bundled_java_files = ["@{repo}//:elide_bundled_java"],
     unified_compile_tool_files = ["@{repo}//:elide_unified_compile_files"],
     jextract_tool_files = ["@{repo}//:elide_jextract_files"],
     kotlin_stdlib = ["@{repo}//:kotlin_stdlib_jars"],

@@ -107,6 +107,9 @@ if [[ "$suite" == dependencies || "$suite" == all ]]; then
   (
     cd "$repo/e2e/dependencies"
     bazel run :demo "$@"
+    bazel run :web_app "$@" | grep -Fx 42
+    bazel coverage :web_test :bundle --combined_report=lcov --remote_download_outputs=all "$@"
+    python3 verify_web.py
     bazel test :deps_test :lock_test --test_output=errors "$@"
     bazel run :relock "$@" -- --check
   )
@@ -116,7 +119,8 @@ if [[ "$suite" == reports || "$suite" == all ]]; then
     cd "$repo/e2e/reports"
     bazel build :graph :direct :fmt_consumer :overview :quality :findings :web :kotlin :reference :standard \
       --output_groups=+status --remote_download_outputs=all "$@"
-    bazel test :direct_test :quality_test "$@"
+    bazel test :direct_test :quality_test :after_test :fixes :before :after "$@"
+    git -C "$repo" apply --check --directory=e2e/reports "$PWD/bazel-bin/fixes.patch"
     event_dir="$(mktemp -d)"
     trap 'rm -rf "$event_dir"' EXIT
     failure_log="$event_dir/failure.log"

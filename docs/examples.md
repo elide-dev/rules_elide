@@ -174,3 +174,24 @@ Build an ordinary `native_image` from `@rules_graalvm//graalvm:defs.bzl`.
 The action receives the Native Image launcher, SVM libraries, and JDK files
 from the matching Elide distribution. The C toolchain is resolved by
 rules_graalvm. Custom distributions must include `lib/svm/bin/native-image`.
+
+## Run TypeScript with locked npm inputs
+
+The [dependencies fixture](../e2e/dependencies/BUILD.bazel) passes linked
+rules_js packages to `elide_js_library`. Both JS and TS use the same rules.
+A library forwards sources, declared data and linked packages to consumers.
+The compiled bundle is a tree artifact with optional maps.
+
+```sh
+cd e2e/dependencies
+bazel run :web_app
+bazel build :bundle
+bazel coverage :web_test --combined_report=lcov
+```
+
+The test writes JUnit and workspace-relative LCOV. The JS runner stages a
+private project and passes only the listed sources and dependencies.
+Declare additional configuration or imported assets with `data`. Programs
+that write into this temporary project should expect those files to be
+discarded on exit. TypeScript execution strips types. Use a separate
+type checker when a semantic gate is required.

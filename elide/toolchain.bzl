@@ -26,6 +26,8 @@ def _elide_toolchain_impl(ctx):
                 transitive = [depset(ctx.files.cc_tool_files)],
             ),
             compile_tool_files = compile_tool_files,
+            bundled_java = any([f.basename in ["java.bin", "java.exe"] for f in ctx.files.bundled_java_files]) and any([f.basename == "modules" for f in ctx.files.bundled_java_files]),
+            web_tool_files = depset([ctx.executable.binary] + ctx.files.web_tool_files) if ctx.files.web_tool_files else compile_tool_files,
             unified_compile_tool_files = depset([ctx.executable.binary] + ctx.files.unified_compile_tool_files) if ctx.files.unified_compile_tool_files else compile_tool_files,
             jextract_tool_files = depset(ctx.files.jextract_tool_files, transitive = [compile_tool_files]),
             kotlin_stdlib_jars = kotlin_stdlib_jars,
@@ -45,6 +47,7 @@ elide_toolchain = rule(
             cfg = "exec",
             allow_files = True,
         ),
+        "bundled_java_files": attr.label_list(allow_files = True, cfg = "exec", doc = "Bundled Java launcher and module image for self-contained JVM execution. Include these in compile_tool_files."),
         "cc_compiler": attr.label_list(
             doc = "At most one file: the bundled clang driver used by elide_cc_binary. Downloaded " +
                   "toolchains use elide_cc_compiler, which is empty when the distribution has no LLVM toolchain.",
@@ -95,6 +98,7 @@ elide_toolchain = rule(
             doc = "Semantic version of the elide binary.",
             mandatory = True,
         ),
+        "web_tool_files": attr.label_list(allow_files = True, cfg = "exec", doc = "Standalone JS engine and bundler inputs. Defaults to compile_tool_files."),
     },
     provides = [platform_common.ToolchainInfo],
 )

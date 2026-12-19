@@ -2,6 +2,8 @@
 """Run an isolated check and separate its findings from execution failures."""
 
 import argparse
+import hashlib
+from collections import Counter
 import json
 import os
 import re
@@ -21,7 +23,33 @@ ENGINES = {
 }
 
 
+def fingerprint(run, item, root, source_lines):
+    """Match equal findings across source line shifts, retaining multiplicity."""
+    parts = [
+        run.get("properties", {}).get("bazelTarget"),
+        run["tool"]["driver"]["name"],
+        item.get("ruleId"),
+        item.get("level", "warning"),
+        item["message"]["text"],
+    ]
+    for location in item.get("locations", []):
+        physical = location.get("physicalLocation", {})
+        uri = physical.get("artifactLocation", {}).get("uri", "")
+        line = physical.get("region", {}).get("startLine")
+        parts.append(uri)
+        if root and uri and line:
+            if uri not in source_lines:
+                source_lines[uri] = (
+                    (root / unquote(uri)).read_text(encoding="utf-8").splitlines()
+                )
+            lines = source_lines[uri]
+            parts.append(lines[line - 1].strip() if 0 < line <= len(lines) else line)
+    return hashlib.sha256(json.dumps(parts, ensure_ascii=True).encode()).hexdigest()
+
+
 def fails(item, threshold):
+    if item.get("baselineState") == "unchanged":
+        return False
     level = item.get("level", "warning")
     return level == "error" or (threshold == "warning" and level == "warning")
 
@@ -70,6 +98,7 @@ def normalize(report, root, files, expected, code, threshold):
     """Validate runs and remove only the known workspace base from all locations."""
     if report["version"] != "2.1.0" or not report["runs"]:
         raise ValueError("Expected SARIF 2.1.0 with at least one run")
+    source_lines = {}
     engines = set()
     failed = False
     for run in report["runs"]:
@@ -100,6 +129,10 @@ def normalize(report, root, files, expected, code, threshold):
                         raise ValueError(f"Undeclared diagnostic path {artifact}")
                 pending.extend(item.values())
         for result in run["results"]:
+            if "message" in result:
+                result.setdefault("partialFingerprints", {})["elide/v1"] = fingerprint(
+                    run, result, root, source_lines
+                )
             failed |= fails(result, threshold)
     if expected - engines:
         raise ValueError(f"Missing check engines {sorted(expected - engines)}")
@@ -152,7 +185,19 @@ def jvm_report(text, lang):
     }
 
 
-def merge(paths, threshold):
+_KEY = "elide/v1"
+
+
+def merge(paths, threshold, baseline=None):
+    prior = Counter()
+    if baseline:
+        old = json.loads(baseline.read_text(encoding="utf-8"))
+        if old["version"] != "2.1.0" or not old["runs"]:
+            raise ValueError("Expected a non-empty Elide SARIF baseline")
+        for previous in old["runs"]:
+            prior.update(
+                item["partialFingerprints"][_KEY] for item in previous["results"]
+            )
     runs = []
     failed = False
     for path in sorted(paths):
@@ -161,6 +206,11 @@ def merge(paths, threshold):
             raise ValueError(f"Invalid check report {path}")
         for run in report["runs"]:
             for item in run["results"]:
+                if baseline:
+                    key = item["partialFingerprints"][_KEY]
+                    item["baselineState"] = "unchanged" if prior[key] else "new"
+                    if prior[key]:
+                        prior[key] -= 1
                 failed |= fails(item, threshold)
             runs.append(run)
     return {"version": "2.1.0", "runs": runs}, int(failed)
@@ -169,6 +219,7 @@ def merge(paths, threshold):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--junit", type=Path)
+    parser.add_argument("--baseline", type=Path)
     parser.add_argument("--merge", action="append", type=Path)
     parser.add_argument("--jar", action="append", type=Path, default=[])
     parser.add_argument("--label")
@@ -186,7 +237,7 @@ def main():
         argv = Path(argv[0][1:]).read_text(encoding="utf-8").splitlines()
     args = parser.parse_args(argv)
     if args.merge:
-        report, code = merge(args.merge, args.fail_on)
+        report, code = merge(args.merge, args.fail_on, args.baseline)
         args.sarif.write_text(
             json.dumps(report, sort_keys=True, indent=2) + "\n", encoding="utf-8"
         )

@@ -36,6 +36,10 @@ for name, labels in [
     assert sorted(r["properties"]["bazelTarget"] for r in runs) == labels
     assert (out / f"{name}.status").read_text().strip() == "0"
 
+prior = json.loads((out / "before.sarif").read_text())["runs"][0]["results"][0]
+current = json.loads((out / "after.sarif").read_text())["runs"][0]["results"][0]
+assert prior["partialFingerprints"] == current["partialFingerprints"]
+assert current["baselineState"] == "unchanged"
 page = (out / "overview.html").read_text()
 for marker in (
     "Bad.java:1",

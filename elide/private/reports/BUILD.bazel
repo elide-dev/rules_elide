@@ -33,3 +33,9 @@ py_test(
     ],
     legacy_create_init = 0,
 )
+
+py_binary(
+    name = "patch",
+    srcs = ["patch.py"],
+    legacy_create_init = 0,
+)

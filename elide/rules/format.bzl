@@ -97,3 +97,34 @@ elide_format = rule(
     toolchains = [TOOLCHAIN_TYPE],
     executable = True,
 )
+
+def _patch_impl(ctx):
+    sources = depset(transitive = [depset(t[ElideAnalysisInfo].sources) for t in ctx.attr.targets])
+    reports = depset(transitive = [t[ElideAnalysisInfo].direct["fmt"] for t in ctx.attr.targets])
+    if not reports:
+        fail("No supported formatter inputs")
+    output = ctx.actions.declare_file(ctx.label.name + ".patch")
+    args = ctx.actions.args()
+    args.add("--output", output)
+    args.add_all(reports, before_each = "--report")
+    for src in sources.to_list():
+        args.add("--source", src.short_path)
+        args.add(src)
+    ctx.actions.run(
+        executable = ctx.attr._patch[DefaultInfo].files_to_run,
+        arguments = [args],
+        inputs = depset(transitive = [sources, reports]),
+        outputs = [output],
+        mnemonic = "ElideFormatPatch",
+        progress_message = "Preparing formatting patch for %{label}",
+    )
+    return [DefaultInfo(files = depset([output])), OutputGroupInfo(elide_patch = depset([output]))]
+
+elide_format_patch = rule(
+    implementation = _patch_impl,
+    doc = "Generate a unified patch from cached formatter findings for direct target sources without modifying them.",
+    attrs = {
+        "targets": attr.label_list(mandatory = True, allow_empty = False, aspects = [elide_check_aspect], providers = [ElideAnalysisInfo], doc = "Workspace source targets to format."),
+        "_patch": attr.label(default = "//elide/private/reports:patch", executable = True, cfg = "exec"),
+    },
+)

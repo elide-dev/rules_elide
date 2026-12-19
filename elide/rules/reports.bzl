@@ -44,10 +44,11 @@ def _register_check(ctx, stem, srcs, data, only, fail_on, classpath, category):
             paths[f.short_path] = True
             args.add(flag, f)
             args.add(f.short_path)
+    files = tool.web_tool_files if "java" not in languages and "kotlin" not in languages else tool.compile_tool_files
     ctx.actions.run(
         executable = ctx.attr._driver[DefaultInfo].files_to_run,
         arguments = [args],
-        inputs = depset(srcs + data, transitive = [tool.compile_tool_files, classpath]),
+        inputs = depset(srcs + data, transitive = [files, classpath]),
         outputs = [sarif, status] + ([junit] if junit else []),
         mnemonic = {"check": "ElideCheck", "fmt": "ElideFormatCheck", "lint": "ElideLint", "types": "ElideTypeCheck"}[category],
         progress_message = "Elide " + category + " %{label}",
@@ -92,7 +93,7 @@ def _aspect_impl(target, ctx):
     if "no-elide-check" not in getattr(ctx.rule.attr, "tags", []):
         sources = [
             f
-            for f in getattr(ctx.rule.files, "srcs", [])
+            for f in getattr(ctx.rule.files, "srcs", []) + getattr(ctx.rule.files, "entry_point", [])
             if f.is_source and f.extension in _LANGUAGES and not f.short_path.startswith("../")
         ]
     direct = {}
@@ -152,12 +153,14 @@ def _analysis_impl(ctx):
     args.add("--sarif", sarif)
     args.add("--status", status)
     args.add("--fail-on", ctx.attr.fail_on)
+    if ctx.file.baseline:
+        args.add("--baseline", ctx.file.baseline)
     args.add_all(reports, before_each = "--merge")
     args.use_param_file("@%s")
     args.set_param_file_format("multiline")
     ctx.actions.run(
         executable = ctx.attr._driver[DefaultInfo].files_to_run,
-        inputs = reports,
+        inputs = depset(ctx.files.baseline, transitive = [reports]),
         outputs = [sarif, status, junit],
         arguments = [args],
         mnemonic = "ElideMergeSarif",
@@ -173,6 +176,7 @@ elide_analysis_report = rule(
     implementation = _analysis_impl,
     doc = "Check existing targets and merge their SARIF runs. Shared dependencies are included once.",
     attrs = {
+        "baseline": attr.label(allow_single_file = [".sarif"], doc = "Prior rules_elide report with fingerprints. Only new findings count against the test threshold."),
         "fail_on": attr.string(default = "error", values = ["warning", "error"], doc = "Lowest failing severity. Changing this only re-evaluates the aggregate."),
         "only": attr.string_list(default = ["fmt", "lint"], allow_empty = False, doc = "Categories to collect. types uses the JVM compile classpath."),
         "targets": attr.label_list(mandatory = True, allow_empty = False, aspects = [elide_check_aspect], providers = [ElideAnalysisInfo], doc = "Targets with supported workspace sources."),

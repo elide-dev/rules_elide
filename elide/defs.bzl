@@ -17,6 +17,7 @@ load(
 load(
     "//elide/rules:format.bzl",
     _elide_format = "elide_format",
+    _elide_format_patch = "elide_format_patch",
 )
 load("//elide/rules:install.bzl", _elide_install = "elide_install", _elide_maven_lock_test = "elide_maven_lock_test")
 load(
@@ -56,12 +57,14 @@ load(
     _elide_check_test = "elide_check_test",
     _elide_html_report = "elide_html_report",
 )
+load("//elide/rules:web.bzl", _elide_js_binary = "elide_js_binary", _elide_js_bundle = "elide_js_bundle", _elide_js_library = "elide_js_library", _elide_js_test = "elide_js_test")
 load(
     ":providers.bzl",
     _ElideAnalysisInfo = "ElideAnalysisInfo",
     _ElideInfo = "ElideInfo",
     _ElideReportInfo = "ElideReportInfo",
     _ElideToolchainInfo = "ElideToolchainInfo",
+    _ElideWebInfo = "ElideWebInfo",
 )
 load(":toolchain.bzl", _elide_toolchain = "elide_toolchain")
 
@@ -70,6 +73,7 @@ ElideToolchainInfo = _ElideToolchainInfo
 elide_apidocs = _elide_apidocs
 elide_cc_binary = _elide_cc_binary
 elide_format = _elide_format
+elide_format_patch = _elide_format_patch
 elide_install = _elide_install
 elide_maven_lock_test = _elide_maven_lock_test
 elide_java_binary = _elide_java_binary
@@ -94,3 +98,8 @@ elide_html_report = _elide_html_report
 ElideAnalysisInfo = _ElideAnalysisInfo
 elide_analysis_report = _elide_analysis_report
 elide_check_aspect = _elide_check_aspect
+elide_js_library = _elide_js_library
+elide_js_binary = _elide_js_binary
+elide_js_bundle = _elide_js_bundle
+elide_js_test = _elide_js_test
+ElideWebInfo = _ElideWebInfo

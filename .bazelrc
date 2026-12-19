@@ -15,12 +15,6 @@ build --sandbox_default_allow_network=false
 # Clear it for repo rules so a runner's stale Android SDK can't break the build.
 common --repo_env=ANDROID_HOME=
 
-# Include JAVA_HOME/GRAALVM_HOME in the ElideNativeImage action cache key.
-# The value enters the action via use_default_shell_env=True in the rule itself;
-# --action_env here ensures a change in the JDK path invalidates cached outputs.
-build --action_env=JAVA_HOME
-build --action_env=GRAALVM_HOME
-
 # protobuf 5+ (pulled in transitively via stardoc) requires C++17.
 build --cxxopt=-std=c++17
 build --host_cxxopt=-std=c++17
@@ -68,14 +62,11 @@ common:buildbuddy --experimental_profile_include_primary_output
 # Remote execution on top of the cache. The Elide toolchain ships its native
 # binary to the executor as an action input, so the stock public glibc image
 # works (no custom worker image needed); see //tools/platforms.
-#
-# host_platform + extra_execution_platforms pin both the host and execution
-# platform to the Linux/x86_64 RBE platform, so `--config=rbe`/`=remote`
-# assumes a Linux x86_64 build host — which CI provides. On a non-Linux host,
-# use `--config=buildbuddy` (remote cache + BES only, executes locally).
+# Select a Linux target and executor without changing the host platform.
+# Keep one-shot compiles on RBE. Use --config=buildbuddy for cache only.
 common:rbe --config=buildbuddy
 common:rbe --remote_executor=grpcs://elide-dev.buildbuddy.io
-common:rbe --host_platform=//tools/platforms:rbe_linux_amd64
+common:rbe --platforms=//tools/platforms:rbe_linux_amd64
 common:rbe --extra_execution_platforms=//tools/platforms:rbe_linux_amd64
 # Persistent workers are a *local* optimization (Bazel does not run them on the
 # remote executor); force Elide's supported one-shot compiles under RBE so every
@@ -93,3 +84,10 @@ try-import %workspace%/user.bazelrc
 build:elide-bep --build_event_publish_all_actions
 build:elide-bep --nozip_undeclared_test_outputs
 build:elide-bep --remote_download_outputs=toplevel
+
+# Cache reads and BES without publishing local action results.
+common:cache-read --config=buildbuddy
+common:cache-read --noremote_upload_local_results
+build:cache-audit --build_event_publish_all_actions
+build:cache-audit --remote_download_outputs=all
+build:cache-audit --disk_cache=

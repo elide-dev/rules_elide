@@ -201,3 +201,24 @@ The action stream can be large. Enable it selectively.
   event summary. Treat the page as sensitive since diagnostics may contain
   source text. Neither the raw stream nor invocation metadata enters a
   check or compilation action's inputs.
+
+## Formatting patches and baselines
+
+```starlark
+load("@rules_elide//elide:defs.bzl", "elide_format_patch")
+
+elide_format_patch(name = "suggestions", targets = [":lib"])
+```
+
+Build `:suggestions` and review `bazel-bin/suggestions.patch`. Use
+`git apply --check` from the workspace root before applying the patch.
+Only unambiguous formatter fixes with byte ranges are accepted. The patch
+action reuses formatting SARIF and never edits workspace files.
+
+To adopt checks incrementally, save a reviewed `elide_analysis_report`
+SARIF file and set `baseline = "baseline.sarif"` on the aggregate.
+Only new findings count against the severity threshold. Unchanged findings
+remain in the report with `baselineState`. Matching uses the target, engine,
+rule, severity, message, relative source and trimmed source line. Duplicates
+consume separate baseline entries. This is a heuristic for line shifts.
+Regenerate older reports without fingerprints before using them as baselines.
