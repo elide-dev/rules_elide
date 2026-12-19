@@ -25,7 +25,7 @@ with the integration limitations described below.
 | Compile Java/Kotlin directly with Elide | `elide_java_*` / `elide_kotlin_*` rules and the quick start below |
 | Keep existing `kt_jvm_*` targets | [KotlinBuilder adapter](docs/kotlin_builder.md), including native ABI, KAPT, and KSP2 |
 | Run ordinary `py_binary` / `py_test` targets on Elide | [Python runtime adapter](docs/python.md); optional matching overlay |
-| Check sources and combine SARIF, JUnit and LCOV | [Static analysis and offline reports](docs/elide-1.7.md) |
+| Check targets, inspect Bazel events and combine SARIF, JUnit and LCOV | [Static analysis and offline reports](docs/elide-1.7.md) |
 | Generate docs, archives, reports, or C bindings | [JVM tools](#jvm-documentation-and-tooling) and [worked examples](docs/examples.md) |
 
 Bazel 8+ and Bzlmod are required. Elide distributions are pinned by version and

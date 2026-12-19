@@ -109,15 +109,20 @@ if [[ "$suite" == reports || "$suite" == all ]]; then
     bazel build :graph :direct :fmt_consumer :overview :quality :findings :web :kotlin :reference :standard \
       --output_groups=+status --remote_download_outputs=all "$@"
     bazel test :direct_test :quality_test "$@"
-    failure_log="$(mktemp)"
-    trap 'rm -f "$failure_log"' EXIT
-    if bazel test :findings_test --test_output=errors "$@" >"$failure_log" 2>&1 ||
+    event_dir="$(mktemp -d)"
+    trap 'rm -rf "$event_dir"' EXIT
+    failure_log="$event_dir/failure.log"
+    if bazel test :findings_test :direct_test --test_output=errors "$@" \
+        --build_event_publish_all_actions --nozip_undeclared_test_outputs \
+        --build_event_json_file="$event_dir/events.json" >"$failure_log" 2>&1 ||
         ! grep -q 'compiler.err' "$failure_log"; then
       cat "$failure_log"
       echo "Expected the check verdict to reject the type error" >&2
       exit 1
     fi
-    python3 verify_reports.py
+    bazel run @rules_elide//elide:bep "$@" -- --events "$event_dir/events.json" \
+      --artifact-root "$PWD/bazel-out" --output "$event_dir/page.html" --json "$event_dir/results.json"
+    python3 verify_reports.py "$event_dir"
   )
 fi
 if [[ "$suite" == apidocs || "$suite" == all ]]; then

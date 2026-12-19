@@ -6,6 +6,7 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from elide.private.reports import bep
 from elide.private.reports.check import normalize
 from elide.private.reports.render import coverage, render
 
@@ -83,6 +84,122 @@ class ReportsTest(unittest.TestCase):
         self.assertIn("&lt;script&gt;", page)
         self.assertNotIn("<script>", page)
         self.assertIn("1 failed", page)
+
+    def test_bep_artifacts(self):
+        path = self.root / "check.sarif"
+        path.write_text(json.dumps(self.report))
+        events = [
+            {
+                "id": {"started": {}},
+                "started": {"uuid": "abc", "optionsDescription": "SECRET"},
+            },
+            {
+                "id": {
+                    "targetCompleted": {
+                        "label": "//:<lib>",
+                        "aspect": "checks",
+                        "configuration": {"id": "cfg"},
+                    }
+                },
+                "completed": {
+                    "success": True,
+                    "outputGroup": [
+                        {
+                            "name": "elide_fmt",
+                            "fileSets": [{"id": "1"}, {"id": "missing"}],
+                        }
+                    ],
+                },
+            },
+            {
+                "id": {"namedSet": {"id": "1"}},
+                "namedSetOfFiles": {"fileSets": [{"id": "2"}, {"id": "2"}]},
+            },
+            {
+                "id": {"namedSet": {"id": "2"}},
+                "namedSetOfFiles": {
+                    "fileSets": [{"id": "1"}],
+                    "files": [
+                        {"name": "check.sarif", "uri": path.as_uri()},
+                        {"name": "remote.sarif", "uri": "bytestream://SECRET"},
+                        {
+                            "name": "other.sarif",
+                            "uri": Path(__file__).resolve().as_uri(),
+                        },
+                        {"name": "old.sarif", "uri": path.as_uri(), "digest": "0" * 64},
+                    ],
+                },
+            },
+            {
+                "id": {"buildMetrics": {}},
+                "buildMetrics": {
+                    "actionSummary": {
+                        "actionsExecuted": "4",
+                        "runnerCount": [{"name": "disk cache hit", "count": 3}],
+                        "actionCacheStatistics": {"hits": 2},
+                    }
+                },
+            },
+        ]
+        result, files = bep.collect(map(json.dumps, events))
+        self.assertFalse(bep.details(files, None))
+        sections = bep.details(files, self.root)
+        html = bep.page(result, sections, "https://example.org/invocation/")
+        self.assertIn("https://example.org/invocation/abc", html)
+        self.assertIn("&lt;lib&gt;", html)
+        self.assertNotIn("SECRET", html + json.dumps(result))
+        self.assertEqual(len(files), 4)
+        self.assertEqual(len(sections["check"]), 1)
+        self.assertEqual(result["artifacts"][2]["detail"], "unavailable")
+        self.assertEqual(result["artifacts"][3]["detail"], "digest mismatch")
+        self.assertEqual(result["incompleteGroups"][0]["aspect"], "checks")
+        self.assertEqual(result["actionCache"]["hits"], 2)
+        self.assertEqual(result["invocation"]["exit"], "INCOMPLETE")
+        with self.assertRaises(ValueError):
+            bep.page(result, sections, "javascript:alert(1)")
+
+    def test_bep_test_and_coverage(self):
+        path = self.root / "coverage.dat"
+        path.write_text("SF:file.java\nDA:1,1\nend_of_record\n")
+        bad = self.root / "bad.sarif"
+        bad.write_text("{}")
+        events = [
+            {
+                "id": {
+                    "testResult": {
+                        "label": "//:test",
+                        "attempt": 2,
+                        "shard": 1,
+                        "run": 1,
+                    }
+                },
+                "testResult": {
+                    "status": "PASSED",
+                    "executionInfo": {"cachedRemotely": True},
+                    "testActionOutput": [{"name": "bad.sarif", "uri": bad.as_uri()}],
+                },
+            },
+            {
+                "id": {"coverageActionsFinished": {}},
+                "namedSetOfFiles": {
+                    "files": [{"name": "coverage.dat", "uri": path.as_uri()}]
+                },
+            },
+            {
+                "id": {"targetCompleted": {"label": "//:other"}},
+                "aborted": {"reason": "SKIPPED"},
+            },
+            {
+                "id": {"buildFinished": {}},
+                "finished": {"exitCode": {"code": 1, "name": "BUILD_FAILURE"}},
+            },
+        ]
+        result, files = bep.collect(map(json.dumps, events))
+        sections = bep.details(files, self.root)
+        self.assertTrue(result["attempts"][0]["cachedRemotely"])
+        self.assertEqual(result["artifacts"][0]["detail"], "invalid")
+        self.assertEqual(result["aborted"][0]["reason"], "SKIPPED")
+        self.assertIn("1 of 1 lines covered", bep.page(result, sections))
 
     def test_repeated_coverage(self):
         path = self.root / "lcov.info"

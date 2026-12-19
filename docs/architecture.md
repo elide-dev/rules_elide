@@ -21,6 +21,7 @@ flowchart LR
 | --- | --- | --- |
 | Distribution selection | `elide/extensions.bzl`, `elide/private/versions.bzl`, `download.bzl`, `hub.bzl` | Resolve a selected version; verify platform hashes; overlay matching Python components |
 | Toolchain | `elide/toolchain.bzl`, `providers.bzl` | Expose the binary and distinct compile/native-image/Python file sets |
+| Checks and reporting | `elide/rules/reports.bzl`, `elide/private/reports/` | Register source and aspect checks, merge SARIF, render declared inputs and summarize BEP after the build |
 | Java/Kotlin rules | `elide/rules/java.bzl`, `kotlin.bzl`, `elide/private/compile_common.bzl` | Declare actions and classpaths; return JavaInfo; handle workers, ABI jars, resources, and reports |
 | JVM tools and processing | `elide/rules/jvm_tools.bzl`, `processing.bzl` | Declare tool inputs and outputs for docs, archives, inspection, bindings, KAPT, and KSP |
 | API reference | `elide/rules/apidocs.bzl`, `elide/private/apidocs/ApiDocs.java` | Run one javadoc over `JavaInfo` source jars with a custom doclet on the selected JDK, rendering through the Elide binary |

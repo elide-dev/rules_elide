@@ -14,9 +14,19 @@ py_binary(
     legacy_create_init = 0,
 )
 
+py_binary(
+    name = "bep",
+    srcs = [
+        "bep.py",
+        "render.py",
+    ],
+    legacy_create_init = 0,
+)
+
 py_test(
     name = "reports_test",
     srcs = [
+        "bep.py",
         "check.py",
         "render.py",
         "reports_test.py",

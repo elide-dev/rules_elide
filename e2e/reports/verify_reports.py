@@ -2,6 +2,7 @@
 """Check actual artifacts from the rc.2 integration workspace."""
 
 import json
+import sys
 from pathlib import Path
 from zipfile import ZipFile
 
@@ -54,3 +55,19 @@ for name in ("reference", "standard"):
             == (out / f"{name}_html/demo/Example.html").read_bytes()
         )
 print("Verified rc.2 SARIF, verdicts, four HTML sections and both Javadoc jars.")
+
+if len(sys.argv) > 1:
+    folder = Path(sys.argv[1])
+    events = json.loads((folder / "results.json").read_text())
+    assert events["invocation"]["exit"] == "TESTS_FAILED"
+    assert {t["label"]: t["overallStatus"] for t in events["tests"]} == {
+        "//:direct_test": "PASSED",
+        "//:findings_test": "FAILED",
+    }
+    assert any(
+        a.get("name", "").endswith("check.sarif") and a.get("detail") == "included"
+        for a in events["artifacts"]
+        if a["label"] == "//:findings_test"
+    )
+    assert "compiler.err" in (folder / "page.html").read_text()
+    print("Verified BEP test results and attached SARIF.")

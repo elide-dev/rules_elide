@@ -107,3 +107,8 @@ bzl_library(
     srcs = ["aspects.bzl"],
     deps = ["//elide/rules:reports"],
 )
+
+alias(
+    name = "bep",
+    actual = "//elide/private/reports:bep",
+)

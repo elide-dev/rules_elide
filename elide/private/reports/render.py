@@ -34,6 +34,9 @@ def diagnostics(path):
     errors = 0
     for run in report["runs"]:
         tool = run["tool"]["driver"]["name"]
+        label = run.get("properties", {}).get("bazelTarget")
+        if label:
+            tool = f"{label} · {tool}"
         for invocation in run.get("invocations", []):
             if invocation.get("executionSuccessful") is False:
                 errors += 1
@@ -131,6 +134,22 @@ SECTIONS = {
 }
 
 
+def table(headers, rows):
+    parts = []
+    parts.append(
+        "<table><thead><tr>"
+        + "".join(f"<th>{escape(h)}</th>" for h in headers)
+        + "</tr></thead><tbody>"
+    )
+    for row in rows:
+        cells = [escape(value) for value in row]
+        if cells[0] in ("error", "failed", "failure"):
+            cells[0] = f"<strong>{cells[0]}</strong>"
+        parts.append("<tr>" + "".join(f"<td>{cell}</td>" for cell in cells) + "</tr>")
+    parts.append("</tbody></table>")
+    return "".join(parts)
+
+
 def render(inputs):
     parts = [HEADER, "<nav>"]
     for kind in inputs:
@@ -143,19 +162,8 @@ def render(inputs):
             parts.append(
                 f"<article><code>{escape(path.name)}</code><p>{escape(summary)}</p>"
             )
-            parts.append(
-                "<table><thead><tr>"
-                + "".join(f"<th>{h}</th>" for h in headers)
-                + "</tr></thead><tbody>"
-            )
-            for row in rows:
-                cells = [escape(value) for value in row]
-                if cells[0] in ("error", "failed", "failure"):
-                    cells[0] = f"<strong>{cells[0]}</strong>"
-                parts.append(
-                    "<tr>" + "".join(f"<td>{cell}</td>" for cell in cells) + "</tr>"
-                )
-            parts.append("</tbody></table></article>")
+            parts.append(table(headers, rows))
+            parts.append("</article>")
         parts.append("</section>")
     return "\n".join(parts) + "\n</body></html>\n"
 

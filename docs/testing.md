@@ -8,7 +8,7 @@ is not the same as checking the generated artifacts.
 | --- | --- | --- |
 | Version/overlay selection | Known pins, matching overlay hashes, provider runtime inputs isolated from JVM inputs | `tests/versions_test.bzl`, `tests/toolchain_test.bzl` |
 | Java/Kotlin rules | Providers, classpaths, ABI actions, resource and processor handling | `tests/java_rule_test.bzl`, `tests/kotlin_rule_test.bzl` |
-| Checks and HTML | Analysis and renderer tests, plus an opt-in rc.2 fixture for SARIF, test verdicts, HTML and bundled Javadoc | `tests/jvm_tools_test.bzl`, `elide/private/reports/reports_test.py`, `e2e/reports/` |
+| Checks and HTML | Analysis and renderer tests, plus an opt-in rc.2 fixture for per-target checks, transitive SARIF, BEP attachments, test verdicts, HTML and bundled Javadoc | `tests/jvm_tools_test.bzl`, `elide/private/reports/reports_test.py`, `e2e/reports/` |
 | JVM tools | Flags, declared headers/processors, outputs, invalid prefixes/empty requests/missing processors | `tests/jvm_tools_test.bzl` |
 | Compiler metadata | Reports, labels, output groups, pruning disabled around processors/plugins | `tests/compile_metadata_test.bzl` |
 | KotlinBuilder | Flag parsing, native/legacy routing, ABI/jdeps plans, strict-deps classifications | `tests/kotlin_builder/` |

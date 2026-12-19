@@ -146,3 +146,51 @@ type checks depend on compile jars. Shared dependencies contribute once.
 The merge applies the severity threshold and preserves the originating label
 in each SARIF run's `properties.bazelTarget`. The verdict test attaches
 `check.sarif` to Bazel's test outputs.
+
+## Inspect a Bazel invocation and link to BuildBuddy
+
+Run this from the consuming workspace after defining the example targets.
+The report includes results even when the test fails. Keep the raw JSON
+private because Bazel events can contain command lines and credentials.
+
+```sh
+(
+  dir="$(mktemp -d)" || exit 1
+  echo "Invocation reports in $dir"
+  status=0
+  bazel test //app:analysis_test //app:analysis_html //app:analysis \
+    --build_event_json_file="$dir/events.json" \
+    --build_event_publish_all_actions --nozip_undeclared_test_outputs \
+    --remote_download_outputs=toplevel || status=$?
+  bazel run @rules_elide//elide:bep -- \
+    --events "$dir/events.json" --artifact-root "$PWD/bazel-out" \
+    --output "$dir/index.html" --json "$dir/summary.json" || exit 1
+  exit "$status"
+)
+```
+
+The first command can also be a build or coverage invocation. In this
+repository `--config=elide-bep` supplies the three action and artifact flags.
+Consumer workspaces supply their own flags. For BuildBuddy, use your
+workspace's BES and cache configuration on the first command. To add a link
+to the page, pass `--bes-results-url https://your-host/invocation/` to the
+reader. It appends the invocation UUID. The reader makes no network calls.
+The action stream can be large. Enable it selectively.
+
+- Target labels, configurations, aspects, output groups and artifacts identify
+  results across all rules, including compilation and API docs. Separate
+  mnemonics identify formatting checks, lint, JVM type checks and SARIF merges.
+  `bazel run` reports the launcher build. Its subsequent source edits run
+  outside Bazel's action cache.
+- The page and JSON include the build exit, aborted events, test attempts,
+  test summaries, reported action cache statistics, runner counts and per-mnemonic
+  metrics. A missing action event alone does not establish a cache hit.
+- Omit `--artifact-root` for metadata only. With a trusted root, the page
+  reads local SARIF, JUnit XML and LCOV files inside that directory. Keep
+  test outputs unzipped for individual SARIF attachments. Remote-only,
+  missing and invalid reports remain listed. Use a fresh event file for each
+  invocation and render before another build replaces outputs.
+- The reader omits environment, command lines, logs and file URIs from the
+  event summary. Treat the page as sensitive since diagnostics may contain
+  source text. Neither the raw stream nor invocation metadata enters a
+  check or compilation action's inputs.
