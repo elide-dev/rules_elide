@@ -1,0 +1,6 @@
+amends "elide:project.pkl"
+name = "demo"
+dependencies {
+  "maven:org.apache.commons:commons-lang3:3.17.0"
+  "maven:junit:junit:4.13.2"
+}

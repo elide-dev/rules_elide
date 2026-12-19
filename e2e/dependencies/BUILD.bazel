@@ -1,0 +1,131 @@
+load("@npm//:defs.bzl", "npm_link_all_packages")
+load("@rules_elide//elide:defs.bzl", "elide_analysis_report", "elide_cc_object", "elide_install", "elide_java_binary", "elide_js_binary", "elide_js_bundle", "elide_js_library", "elide_js_test", "elide_maven_lock_test", "elide_native_image", "elide_sbom")
+load("@rules_python//python:defs.bzl", "py_test")
+
+npm_link_all_packages(name = "node_modules")
+
+elide_java_binary(
+    name = "demo",
+    srcs = ["Demo.java"],
+    main_class = "Demo",
+    deps = [
+        "@demo_maven//:junit_junit",
+        "@demo_maven//:org_apache_commons_commons_lang3",
+    ],
+)
+
+py_test(
+    name = "deps_test",
+    srcs = ["deps_test.py"],
+    data = [":node_modules/is-odd"],
+    legacy_create_init = 0,
+    deps = ["@demo_pip//idna"],
+)
+
+elide_install(
+    name = "install",
+    ecosystems = [
+        "maven",
+        "npm",
+        "pypi",
+    ],
+    project = "elide.pkl",
+    scanner_pom = True,
+)
+
+elide_maven_lock_test(
+    name = "lock_test",
+    catalog = "elide.versions.toml",
+    lock = ".dev/elide.lock.v2.bin",
+    maven_install = "maven_install.json",
+    project = "elide.pkl",
+    scanner_pom = "elide-maven/pom.xml",
+)
+
+elide_install(
+    name = "relock",
+    ecosystems = [
+        "maven",
+        "npm",
+        "pypi",
+    ],
+    project = "elide.pkl",
+    relock = True,
+    scanner_pom = True,
+)
+
+elide_native_image(
+    name = "native",
+    main_class = "Demo",
+    native_image_opts = [
+        "--parallelism=2",
+        "-J-Xmx2g",
+    ],
+    tags = ["manual"],
+    deps = [":demo"],
+)
+
+elide_js_library(
+    name = "math",
+    srcs = ["math.ts"],
+    npm = [":node_modules/is-odd"],
+)
+
+elide_js_binary(
+    name = "web_app",
+    data = [".oxlintrc.json"],
+    entry_point = "app.ts",
+    deps = [":math"],
+)
+
+elide_js_bundle(
+    name = "bundle",
+    entry_point = "app.ts",
+    sourcemap = "external",
+    deps = [":math"],
+)
+
+elide_js_test(
+    name = "web_test",
+    srcs = ["math.test.ts"],
+    deps = [":math"],
+)
+
+elide_cc_object(
+    name = "object",
+    src = "double.c",
+)
+
+elide_sbom(
+    name = "cyclonedx",
+    format = "cyclonedx",
+    lock = ".dev/elide.lock.v2.bin",
+    project = "elide.pkl",
+)
+
+elide_sbom(
+    name = "spdx",
+    format = "spdx",
+    lock = ".dev/elide.lock.v2.bin",
+    project = "elide.pkl",
+)
+
+elide_js_bundle(
+    name = "library",
+    additional_formats = [
+        "cjs",
+        "iife",
+    ],
+    declarations = True,
+    entry_point = "math.ts",
+    global_name = "DemoMath",
+    library = True,
+    minify = False,
+    deps = [":math"],
+)
+
+elide_analysis_report(
+    name = "configured_lint",
+    only = ["lint"],
+    targets = [":web_app"],
+)

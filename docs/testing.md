@@ -8,6 +8,8 @@ is not the same as checking the generated artifacts.
 | --- | --- | --- |
 | Version/overlay selection | Known pins, matching overlay hashes, provider runtime inputs isolated from JVM inputs | `tests/versions_test.bzl`, `tests/toolchain_test.bzl` |
 | Java/Kotlin rules | Providers, classpaths, ABI actions, resource and processor handling | `tests/java_rule_test.bzl`, `tests/kotlin_rule_test.bzl` |
+| Dependency locks | Maven graph, digests, scanner POM, rules_jvm_external compilation, npm runfiles, PyPI imports and isolated relocking | `elide/private/install/install_test.py`, `e2e/dependencies/` |
+| Checks and HTML | Analysis and renderer tests, plus an rc.2 CI fixture for per-target checks, transitive SARIF, BEP attachments, test verdicts, HTML and bundled Javadoc | `tests/jvm_tools_test.bzl`, `elide/private/reports/reports_test.py`, `e2e/reports/` |
 | JVM tools | Flags, declared headers/processors, outputs, invalid prefixes/empty requests/missing processors | `tests/jvm_tools_test.bzl` |
 | Compiler metadata | Reports, labels, output groups, pruning disabled around processors/plugins | `tests/compile_metadata_test.bzl` |
 | KotlinBuilder | Flag parsing, native/legacy routing, ABI/jdeps plans, strict-deps classifications | `tests/kotlin_builder/` |
@@ -26,7 +28,7 @@ is not the same as checking the generated artifacts.
 | Python execution | Transitive imports, data, runtime identity, module mode, arguments, child exit codes, expected Bazel test failure, environment isolation, Python-version selection | `e2e/python_overlay/` |
 
 Run `tools/verify_integrations.sh all` from the repository root for the supported
-real-runtime fixtures, or choose `jvm`, `java_builder`, `kotlin`, `python`, `apidocs`, or `cc`. See
+real-runtime fixtures, or choose `jvm`, `java_builder`, `kotlin`, `python`, `apidocs`, `dependencies`, `reports`, or `cc`. See
 [CONTRIBUTING.md](../CONTRIBUTING.md) for the faster root test commands.
 
 ## Runtime upgrade verification
@@ -66,7 +68,10 @@ analysis tests on Linux with Bazel 8/9, smoke analysis, lint, and generated-doc
 freshness. They also run the real-toolchain jobs: KotlinBuilder and JavaBuilder
 unit/protocol execution, the JavaBuilder shim fixture, the JVM output/pruning
 checks, full native KAPT/KSP fixtures, Python integration, and the API reference
-fixture. Those jobs use
+fixture. The Elide 1.7 job verifies dependency consumption and isolated relocking,
+including CycloneDX and SPDX inventories, a freestanding C object and
+TypeScript bundling, tests and LCOV. It exercises SARIF baselines, formatting
+patches, offline reports, bundled Javadoc and Java API snapshot checks. Those jobs use
 the same `tools/verify_integrations.sh` runner as local development. Real
 processor and Python adapter fixtures currently select Linux x86_64 explicitly.
 
@@ -74,6 +79,7 @@ The macOS Bazel 8/9 analysis tests run on a self-hosted pool, so they run for
 main pushes and same-repository pull requests only; fork pull requests do not
 get macOS coverage until they merge. The separate RBE job requires the
 configured BuildBuddy secret and is gated to trusted events in the same way.
+That job runs the [two-build cache audit](execution.md) against BuildBuddy.
 Compile benchmarks run only for pull requests that target `main`.
 
 Main pushes repeat every job above. Release-please pull requests skip them
@@ -83,7 +89,7 @@ because they only touch the changelog and version files.
 
 - Native-image execution remains outside the passing integration runner.
 - The Elide-themed Javadoc doclet is missing from the published 1.6.2 archive;
-  only the standard `elide_javadoc` theme has real execution coverage. Custom
+  the rc.2 reports fixture executes both built-in themes. Custom
   doclets are covered through `elide_apidocs` with elide-dev/doclet, built from a
   pinned, unreleased commit; other doclets have analysis coverage only.
 - `elide_apidocs` has run under BuildBuddy RBE manually, not in the RBE CI job,

@@ -185,6 +185,31 @@ jobs:
       - name: API reference (elide_apidocs with elide-dev/doclet)
         run: ./tools/verify_integrations.sh apidocs
 
+  elide-rc:
+    name: Elide 1.7 locks and reports
+    runs-on: ubuntu-24.04
+    # Downloads the Elide distribution and Python overlay. Runs on PRs too:
+    # analysis tests cannot see real compiler output or verifier drift.
+    if: ${{ !(github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && startsWith(github.head_ref, 'release-please--')) }}
+    steps:
+      - name: Harden the runner (Audit all outbound calls)
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: bazel-contrib/setup-bazel@f34d6a05eae3c24acab7fa54587492daeaeffdab  # 0.19.2
+        with:
+          bazelisk-cache: true
+          disk-cache: ci-elide-rc
+          repository-cache: true
+      - name: Verify Maven, npm and PyPI exports and consumers
+        run: ./tools/verify_integrations.sh dependencies
+      - name: Check SARIF, BEP, HTML and bundled Javadoc
+        run: ./tools/verify_integrations.sh reports
+
   kotlin-builder:
     name: kotlin-builder e2e (rules_kotlin toolchain swap)
     runs-on: ubuntu-24.04
@@ -251,6 +276,8 @@ jobs:
         # Full remote: cache + execution + BES. Bazel prints the BuildBuddy
         # invocation URL (from --bes_results_url) at the top of the run.
         run: bazel test //... --config=remote --config=ci
+      - name: Verify remote cache hits and downloaded artifact digests
+        run: python3 tools/verify_cache.py --remote
       - name: Native Kotlin IC compile and runtime over RBE
         working-directory: e2e/rbe
         run: bazel test //:KotlinTest --config=remote --config=ci --@rules_elide//config/kotlinc:incremental=true

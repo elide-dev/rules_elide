@@ -20,6 +20,10 @@ elide_toolchain(
     cc_compiler = ["@{repo}//:elide_cc_compiler"],
     cc_tool_files = ["@{repo}//:elide_cc_files"],
     compile_tool_files = ["@{repo}//:elide_compile_files"],
+    runtime_tool_files = ["@{repo}//:elide_compile_files"],
+    javadoc_mode = "{javadoc_mode}",
+    web_tool_files = ["@{repo}//:elide_web_files"],
+    bundled_java_files = ["@{repo}//:elide_bundled_java"],
     unified_compile_tool_files = ["@{repo}//:elide_unified_compile_files"],
     jextract_tool_files = ["@{repo}//:elide_jextract_files"],
     kotlin_stdlib = ["@{repo}//:kotlin_stdlib_jars"],
@@ -78,6 +82,7 @@ def _elide_toolchains_hub_impl(ctx):
             name = p,
             repo = ctx.attr.repo_prefix + "_" + p,
             version = ctx.attr.version,
+            javadoc_mode = ctx.attr.javadoc_mode,
             os_constraint = OS_CONSTRAINTS[os],
             cpu_constraint = CPU_CONSTRAINTS[cpu],
             bin_ext = ".exe" if os == "windows" else "",
@@ -95,6 +100,7 @@ def _elide_toolchains_hub_impl(ctx):
 elide_toolchains_hub = repository_rule(
     implementation = _elide_toolchains_hub_impl,
     attrs = {
+        "javadoc_mode": attr.string(default = "auto"),
         "platforms": attr.string_list(
             default = [],
             doc = "`<os>_<cpu>` keys to register toolchains for. Empty = all PLATFORMS.",

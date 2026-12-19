@@ -1,7 +1,14 @@
 load(
     "@rules_elide//elide:defs.bzl",
+    "elide_analysis_report",
+    "elide_cc_object",
+    "elide_check_test",
+    "elide_html_report",
     "elide_java_library",
     "elide_java_test",
+    "elide_javadoc",
+    "elide_js_bundle",
+    "elide_js_test",
     "elide_kotlin_binary",
     "elide_kotlin_library",
     "elide_kotlin_test",
@@ -17,20 +24,16 @@ package(default_visibility = ["//visibility:public"])
 # This proves both compile and test actions run remotely through the Elide
 # toolchain across the Java/Kotlin boundary.
 
-# Compile Java to bytecode level 11 (class file version 55). Under remote
-# execution the JUnit test runs via `elide java`, which on the public RBE image
-# (rbe-ubuntu24-04) falls back to the image's system JDK. Elide's
-# javac otherwise defaults to JDK 25 bytecode (class 69), which that runtime
-# an older runtime can't load (UnsupportedClassVersionError); 11 runs anywhere.
-_JAVA11 = [
+# Compile against Java 21 and run using the bundled runtime.
+_JAVA21 = [
     "--release",
-    "11",
+    "21",
 ]
 
 elide_java_library(
     name = "lib",
     srcs = ["sample/Hello.java"],
-    javac_opts = _JAVA11,
+    javac_opts = _JAVA21,
 )
 
 elide_kotlin_library(
@@ -50,7 +53,7 @@ elide_kotlin_binary(
 elide_java_test(
     name = "HelloTest",
     srcs = ["sample/HelloTest.java"],
-    javac_opts = _JAVA11,
+    javac_opts = _JAVA21,
     test_class = "sample.HelloTest",
     runtime_deps = ["@maven//:org_junit_platform_junit_platform_console_standalone"],
     deps = [
@@ -111,4 +114,46 @@ register_elide_kotlin_toolchain(
 kt_jvm_library(
     name = "kt_builder_lib",
     srcs = ["sample/BuilderGreeting.kt"],
+)
+
+elide_analysis_report(
+    name = "analysis",
+    only = [
+        "fmt",
+        "lint",
+        "types",
+    ],
+    targets = [":lib"],
+)
+
+elide_check_test(
+    name = "analysis_test",
+    check = ":analysis",
+)
+
+elide_html_report(
+    name = "quality",
+    check = [":analysis"],
+)
+
+elide_javadoc(
+    name = "api",
+    srcs = ["sample/Hello.java"],
+    theme = "elide",
+)
+
+elide_js_bundle(
+    name = "web",
+    entry_point = "sample/app.ts",
+    sourcemap = "external",
+)
+
+elide_js_test(
+    name = "web_test",
+    srcs = ["sample/app.test.ts"],
+)
+
+elide_cc_object(
+    name = "object",
+    src = "sample/double.c",
 )

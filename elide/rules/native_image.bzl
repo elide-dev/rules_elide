@@ -23,62 +23,46 @@ def _elide_native_image_impl(ctx):
     ])
     sep = ctx.configuration.host_path_separator
 
-    elide_home = elide.binary.dirname
-    if elide_home.endswith("/bin"):
-        elide_home = elide_home[:-len("/bin")]
-
-    graalvm_home = ctx.attr._graalvm_home[BuildSettingInfo].value
-
+    graalvm = ctx.attr._graalvm_home[BuildSettingInfo].value
+    sdk = ctx.attr._apple_sdk_root[BuildSettingInfo].value
     args = ctx.actions.args()
+    args.add(elide.binary)
+    args.add(output)
+    args.add(graalvm)
+    args.add(sdk)
+    args.add(ctx.attr.main_class)
     args.add_joined("-classpath", classpath, join_with = sep)
-    for opt in ctx.attr.native_image_opts:
-        args.add(opt)
+    args.add_all(ctx.attr.native_image_opts)
 
-    strip_cmd = ""
-
-    if graalvm_home:
-        # Explicit path — bake it in directly.
-        java_home_setup = 'export JAVA_HOME="{}"'.format(graalvm_home)
-        path = graalvm_home + "/bin:" + elide_home + "/lib/svm/bin:/usr/bin:/bin:/usr/sbin:/sbin"
-        path_expr = path
-    else:
-        # Fall back to JAVA_HOME / GRAALVM_HOME from the action environment.
-        # Callers must pass these through via --action_env=JAVA_HOME (and/or GRAALVM_HOME)
-        # since --incompatible_strict_action_env blocks env var inheritance by default.
-        java_home_setup = """\
-if [ -z "${JAVA_HOME:-}" ] && [ -n "${GRAALVM_HOME:-}" ]; then
-  export JAVA_HOME="$GRAALVM_HOME"
-fi
-if [ -z "${JAVA_HOME:-}" ]; then
-  echo "error: JAVA_HOME is not set and --@rules_elide//elide:graalvm_home was not provided." >&2
-  echo "  Set JAVA_HOME in your environment and add to .bazelrc: build --action_env=JAVA_HOME" >&2
-  echo "  Or set the build flag directly:  build --@rules_elide//elide:graalvm_home=/path/to/graalvm" >&2
-  exit 1
-fi"""
-        path_expr = "$JAVA_HOME/bin:{elide_home}/lib/svm/bin:/usr/bin:/bin:/usr/sbin:/sbin".format(
-            elide_home = elide_home,
-        )
-
+    # Absolute paths are computed inside the sandbox. rc.2 uses a bash
+    # bin/java alias (runtime #4187). Expose just its shell utilities to
+    # the driver, never the host compiler, linker or Java search path.
     ctx.actions.run_shell(
         mnemonic = "ElideNativeImage",
-        command = """\
-EXECROOT="$(pwd)"
-export SOURCE_DATE_EPOCH=0
-{java_home_setup}
-export PATH="{path_expr}"
-"{elide_bin}" native-image -- --no-fallback "$@" -o "$EXECROOT/{output_path}" "{main_class}" || exit $?
-{strip_cmd}""".format(
-            java_home_setup = java_home_setup,
-            path_expr = path_expr,
-            elide_bin = elide.binary.path,
-            output_path = output.path,
-            main_class = ctx.attr.main_class,
-            strip_cmd = strip_cmd,
-        ),
+        command = """set -eu
+binary="$PWD/$1"
+out="$PWD/$2"
+home="${binary%/bin/*}"
+export JAVA_HOME="${3:-$home}"
+fallback=""
+if [ -n "$3" ]; then fallback=":/usr/bin:/bin"; fi
+if [ -n "$4" ]; then export SDKROOT="$4"; fi
+main="$5"
+shift 5
+scratch="$(mktemp -d "${TMPDIR:-/tmp}/elide-native.XXXXXXXX")"
+trap '/bin/rm -rf "$scratch"' EXIT
+export HOME="$scratch" TMPDIR="$scratch"
+for cmd in bash dirname basename uname readlink; do
+  ln -s "$(command -v "$cmd")" "$scratch/$cmd"
+done
+export PATH="$JAVA_HOME/bin:$home/lib/llvm/toolchain/bin:$home/lib/svm/bin:$scratch$fallback"
+"$binary" --no-env --no-properties native-image -- --no-fallback "$@" -o "$out" "$main"
+""",
         arguments = [args],
         inputs = depset(transitive = [classpath, elide.tool_files]),
         outputs = [output],
-        use_default_shell_env = True,
+        env = {"ELIDE_BAZEL": "1", "PATH": "/usr/bin:/bin", "SOURCE_DATE_EPOCH": "0", "TZ": "UTC"},
+        execution_requirements = {"no-cache": "1", "no-remote": "1"} if sdk or graalvm else {},
         progress_message = "Building native image %{label}",
     )
     runfiles = ctx.runfiles(files = [output])
@@ -98,6 +82,7 @@ elide_native_image = rule(
         "native_image_opts": attr.string_list(
             doc = "Extra flags appended to the native-image invocation.",
         ),
+        "_apple_sdk_root": attr.label(default = "@rules_elide//elide:apple_sdk_root", providers = [BuildSettingInfo]),
         "_graalvm_home": attr.label(
             default = "@rules_elide//elide:graalvm_home",
             providers = [BuildSettingInfo],

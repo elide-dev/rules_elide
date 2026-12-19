@@ -1,0 +1,347 @@
+# SPDX-License-Identifier: Apache-2.0
+"""Install explicitly in a workspace. Bazel consumes checked-in exports."""
+
+import argparse
+import json
+import os
+import re
+import subprocess
+import shutil
+import xml.etree.ElementTree as ET
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from urllib.parse import urlsplit
+
+
+def record_hash(coordinate, digest, children, metadata):
+    # rules_jvm_external 7.3 lock_file_records.bzl row_hash uses Starlark
+    # hash(json.encode(...)), i.e. Java String.hashCode on these ASCII fields.
+    text = json.dumps(
+        [coordinate, digest, sorted(children), metadata, False, False],
+        separators=(",", ":"),
+        sort_keys=True,
+    )
+    value = 0
+    for char in text:
+        value = (31 * value + ord(char)) & 0xFFFFFFFF
+    return value if value < 2**31 else value - 2**32
+
+
+def coordinate(text):
+    parts = text.split(":")
+    if len(parts) != 3 or not all(
+        re.fullmatch(r"[A-Za-z0-9_.+~-]+", p) and p not in (".", "..") for p in parts
+    ):
+        raise ValueError(f"Unsupported Maven coordinate {text!r}")
+    return ":".join(parts[:2]), parts[2]
+
+
+def scanner_pom(versions):
+    """Flat selected inventory for scanners that only read Maven projects."""
+    root = ET.Element("project", xmlns="http://maven.apache.org/POM/4.0.0")
+    root.append(
+        ET.Comment(
+            " Generated from the Elide lock. Update the original project and rerun elide_install. "
+        )
+    )
+    for tag, value in [
+        ("modelVersion", "4.0.0"),
+        ("groupId", "dev.elide.generated"),
+        ("artifactId", "locked-inventory"),
+        ("version", "1"),
+        ("packaging", "pom"),
+    ]:
+        ET.SubElement(root, tag).text = value
+    deps = ET.SubElement(root, "dependencies")
+    for key, version in sorted(versions.items()):
+        group, artifact = key.split(":")
+        dep = ET.SubElement(deps, "dependency")
+        for tag, value in [
+            ("groupId", group),
+            ("artifactId", artifact),
+            ("version", version),
+        ]:
+            ET.SubElement(dep, tag).text = value
+    ET.indent(root)
+    return ET.tostring(root, encoding="unicode") + "\n"
+
+
+def maven_exports(graph, include_pom=False):
+    """Translate Elide project lock v1 to a version catalog and RJE v4."""
+    if graph["version"] != 1:
+        raise ValueError("Expected Elide project lock version 1")
+    requests = {}
+    for source_set in graph["roots"].values():
+        for entries in source_set.values():
+            for entry in entries:
+                key, version = coordinate(entry)
+                if requests.setdefault(key, version) != version:
+                    raise ValueError(f"Conflicting direct versions for {key}")
+    versions = {}
+    for art in graph["artifacts"]:
+        key, version = coordinate(art["id"] + ":" + art["version"])
+        if key in versions:
+            raise ValueError(f"Multiple selections for {key}")
+        versions[key] = version
+    if not requests or requests.keys() - versions.keys():
+        raise ValueError("Expected resolved direct Maven roots")
+    rows, deps, repos = [], {}, {}
+    for art in sorted(graph["artifacts"], key=lambda a: a["id"]):
+        key = art["id"]
+        files = art["files"]
+        if (
+            len(files) != 1
+            or files[0]["packaging"] != "jar"
+            or files[0].get("classifier")
+        ):
+            raise ValueError(f"Expected one unclassified JAR for {key}")
+        jar = files[0]
+        digest = jar["sha256"]
+        if not re.fullmatch("[0-9a-f]{64}", digest):
+            raise ValueError(f"Invalid SHA-256 for {key}")
+        url = jar["repository"].rstrip("/") + "/"
+        repo = urlsplit(url)
+        if (
+            repo.scheme != "https"
+            or not repo.hostname
+            or repo.username is not None
+            or repo.query
+            or repo.fragment
+        ):
+            raise ValueError(
+                f"Expected HTTPS Maven repository without credentials for {key}"
+            )
+        repos.setdefault(url, []).append(key)
+        children = set()
+        for edge in art["dependencies"]:
+            if edge["id"] not in versions or versions[edge["id"]] != edge["version"]:
+                raise ValueError(f"Unresolved edge from {key} to {edge['id']}")
+            children.add(edge["id"])
+        if children:
+            deps[key] = sorted(children)
+        metadata = {}
+        if key in requests:
+            request = (
+                {} if requests[key] == versions[key] else {"version": requests[key]}
+            )
+            metadata["requests"] = [request]
+        coord = key + ":" + versions[key]
+        row = [coord, digest, record_hash(coord, digest, children, metadata)]
+        if metadata:
+            row.append(metadata)
+        rows.append(row)
+    # These settings describe maven.install's default request metadata.
+    lock = {
+        "__AUTOGENERATED_FILE_DO_NOT_MODIFY_THIS_FILE_MANUALLY": "THERE_IS_NO_DATA_ONLY_ZUUL",
+        "artifacts": rows,
+        "boms": [],
+        "dependencies": deps,
+        "repositories": repos,
+        "services": {},
+        "skipped": [],
+        "unresolved_requests": [],
+        "version": "4",
+        "settings": {
+            "additional_coursier_options": [],
+            "excluded_artifacts": [],
+            "fetch_javadoc": False,
+            "fetch_sources": False,
+            "ignore_empty_files": False,
+            "resolver": "coursier",
+            "version_conflict_policy": "default",
+        },
+    }
+    catalog = ["[libraries]"]
+    for i, (key, version) in enumerate(sorted(requests.items())):
+        catalog.append(f'elide{i} = {{ module = "{key}", version = "{version}" }}')
+    exports = {
+        "elide.versions.toml": "\n".join(catalog) + "\n",
+        "maven_install.json": json.dumps(lock, indent=2, sort_keys=True) + "\n",
+    }
+
+    if include_pom:
+        exports["elide-maven/pom.xml"] = scanner_pom(versions)
+    return exports
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("binary", type=Path)
+    parser.add_argument("project", type=Path)
+    parser.add_argument("ecosystems")
+    parser.add_argument(
+        "--check-maven",
+        action="store_true",
+        help="Compare existing Elide lock to Bazel exports without installing.",
+    )
+    parser.add_argument("--relock", action="store_true")
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="Regenerate in isolation and compare the exported files without writing.",
+    )
+    parser.add_argument("--data", action="append", default=[], type=Path)
+    parser.add_argument("--frozen", action="store_true")
+    parser.add_argument(
+        "--scanner-pom",
+        action="store_true",
+        help="Emit elide-maven/pom.xml for Maven scanners.",
+    )
+    parser.add_argument("--offline", action="store_true")
+    args = parser.parse_args()
+    selected = set(args.ecosystems.split(","))
+    if (args.frozen or args.offline) and selected != {"maven"}:
+        parser.error("rc.2 only honors --frozen and --offline for Maven-only installs")
+    if (args.check_maven or args.scanner_pom) and "maven" not in selected:
+        parser.error("Select maven for Maven exports")
+    root = Path(os.environ["BUILD_WORKSPACE_DIRECTORY"]).resolve()
+    project = (root / args.project).resolve(strict=True)
+    if root not in project.parents:
+        parser.error("Expected workspace project")
+    if args.check_maven and (args.check or args.frozen):
+        parser.error("Choose one check mode")
+    if args.check_maven or not (args.relock or args.check):
+        os.chdir(project.parent)
+        install(args, selected, parser)
+        return
+    if args.frozen or args.offline:
+        parser.error(
+            "Clean relocking requires resolution, use the install target for frozen or offline mode"
+        )
+    with TemporaryDirectory(dir=project.parent) as tmp:
+        stage = Path(tmp).resolve()
+        sources = [project] + [root / f for f in args.data]
+        for ecosystem, name in [("npm", "package.json"), ("pypi", "pyproject.toml")]:
+            if ecosystem in selected:
+                sources.append(project.parent / name)
+        for src in sources:
+            rel = src.relative_to(project.parent)
+            if (
+                ".." in rel.parts
+                or project.parent not in src.resolve(strict=True).parents
+            ):
+                parser.error("Relock inputs must be beneath the project")
+            dest = stage / rel
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(src, dest)
+        os.chdir(stage)
+        try:
+            install(args, selected, parser)
+        finally:
+            os.chdir(project.parent)
+        outputs = []
+        if "maven" in selected:
+            outputs.extend(["elide.versions.toml", "maven_install.json"])
+            if args.scanner_pom:
+                outputs.append("elide-maven/pom.xml")
+        if "pypi" in selected:
+            outputs.append("requirements_lock.txt")
+        if "npm" in selected:
+            outputs.append("aube-lock.yaml")
+        if args.check:
+            stale = [
+                n
+                for n in outputs
+                if not Path(n).is_file()
+                or Path(n).read_bytes() != (stage / n).read_bytes()
+            ]
+            if stale:
+                parser.error("Stale exports: " + ", ".join(stale))
+            return
+        if "maven" in selected:
+            outputs.append(".dev/elide.lock.v2.bin")
+        for name in outputs:
+            path = Path(name)
+            if (
+                path.parent.is_symlink()
+                or path.is_dir()
+                or (stage / name).is_symlink()
+                or not (stage / name).is_file()
+            ):
+                parser.error(f"Invalid lock output: {name}")
+            path.parent.mkdir(exist_ok=True)
+        for name in outputs:
+            os.replace(stage / name, name)
+
+
+def install(args, selected, parser):
+    def run(*flags):
+        subprocess.run([args.binary, "--no-env", "--no-properties", *flags], check=True)
+
+    with TemporaryDirectory(dir=".") as tmp:
+        work = Path(tmp)
+        exports = {}
+        if "maven" in selected:
+            if not args.check_maven:
+                flags = [
+                    f
+                    for f, on in [
+                        ("--offline", args.offline),
+                        ("--frozen", args.frozen),
+                    ]
+                    if on
+                ]
+                run("install", "--ecosystems=maven", "--surface=off", *flags)
+            if not Path(".dev/elide.lock.v2.bin").is_file():
+                parser.error("Missing .dev/elide.lock.v2.bin")
+            graph = work / "graph.json"
+            run("project", "lock", "--out", graph)
+            exports.update(
+                maven_exports(
+                    json.loads(graph.read_text(encoding="utf-8")), args.scanner_pom
+                )
+            )
+            if args.check_maven or args.frozen:
+                for name, content in exports.items():
+                    if (
+                        not Path(name).is_file()
+                        or Path(name).read_text(encoding="utf-8") != content
+                    ):
+                        parser.error(f"Stale Maven export {name}")
+                return
+        if "npm" in selected:
+            run("install", "--ecosystems=npm", "--surface=off")
+            if not Path("aube-lock.yaml").is_file():
+                parser.error("Expected aube-lock.yaml")
+        if "pypi" in selected:
+            requirements = work / "requirements_lock.txt"
+            if Path(requirements.name).is_file():
+                shutil.copyfile(requirements.name, requirements)
+            run(
+                "uv",
+                "--",
+                "pip",
+                "compile",
+                "pyproject.toml",
+                "--generate-hashes",
+                "--universal",
+                "--no-header",
+                "--no-annotate",
+                "--only-binary=:all:",
+                "-o",
+                requirements,
+            )
+            if not (args.relock or args.check):
+                run(
+                    "uv",
+                    "--",
+                    "pip",
+                    "install",
+                    "--require-hashes",
+                    "--only-binary=:all:",
+                    "-r",
+                    requirements,
+                )
+            exports[requirements.name] = requirements.read_text(encoding="utf-8")
+        for name, content in exports.items():
+            output = work / name
+            if Path(name).parent.is_symlink():
+                parser.error("Refusing symlinked export directory")
+            Path(name).parent.mkdir(exist_ok=True)
+            output.parent.mkdir(exist_ok=True)
+            output.write_text(content, encoding="utf-8")
+            os.replace(output, name)
+
+
+if __name__ == "__main__":
+    main()

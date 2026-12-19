@@ -4,7 +4,7 @@ set -euo pipefail
 repo="$(cd "$(dirname "$0")/.." && pwd)"
 suite="${1:-all}"
 if [[ $# -gt 0 ]]; then shift; fi
-case "$suite" in jvm|java_builder|kotlin|python|apidocs|cc|all) ;; *) echo "Usage: $0 [jvm|java_builder|kotlin|python|apidocs|cc|all] [Bazel build options...]" >&2; exit 2 ;; esac
+case "$suite" in jvm|java_builder|kotlin|python|apidocs|dependencies|reports|cc|all) ;; *) echo "Usage: $0 [jvm|java_builder|kotlin|python|apidocs|dependencies|reports|cc|all] [Bazel build options...]" >&2; exit 2 ;; esac
 if [[ "$suite" == jvm || "$suite" == all ]]; then
   (
     cd "$repo/e2e/integration"
@@ -101,6 +101,46 @@ if [[ "$suite" == python || "$suite" == all ]]; then
       exit 1
     fi
     echo "Bazel correctly rejects failing Python tests."
+  )
+fi
+if [[ "$suite" == dependencies || "$suite" == all ]]; then
+  (
+    cd "$repo/e2e/dependencies"
+    bazel build :object :cyclonedx :spdx :configured_lint "$@"
+    grep -q eslint/no-console bazel-bin/configured_lint.sarif
+    for inventory in bazel-bin/{cyclonedx.cyclonedx,spdx.spdx}.json; do
+      grep -q hamcrest-core "$inventory"
+      grep -q commons-lang3 "$inventory"
+    done
+    bazel run :demo "$@"
+    bazel run :web_app "$@" | grep -Fx 42
+    bazel coverage :web_test :bundle :library --combined_report=lcov --remote_download_outputs=all "$@"
+    python3 verify_web.py
+    bazel test :deps_test :lock_test --test_output=errors "$@"
+    bazel run :relock "$@" -- --check
+  )
+fi
+if [[ "$suite" == reports || "$suite" == all ]]; then
+  (
+    cd "$repo/e2e/reports"
+    bazel build :graph :direct :fmt_consumer :overview :quality :findings :web :kotlin :reference :standard \
+      --output_groups=+status --remote_download_outputs=all "$@"
+    bazel test :docs :compat_test :direct_test :quality_test :after_test :fixes :before :after "$@"
+    git -C "$repo" apply --check --directory=e2e/reports "$PWD/bazel-bin/fixes.patch"
+    event_dir="$(mktemp -d)"
+    trap 'rm -rf "$event_dir"' EXIT
+    failure_log="$event_dir/failure.log"
+    if bazel test :findings_test :direct_test --test_output=errors "$@" \
+        --build_event_publish_all_actions --nozip_undeclared_test_outputs \
+        --build_event_json_file="$event_dir/events.json" >"$failure_log" 2>&1 ||
+        ! grep -q 'compiler.err' "$failure_log"; then
+      cat "$failure_log"
+      echo "Expected the check verdict to reject the type error" >&2
+      exit 1
+    fi
+    bazel run @rules_elide//elide:bep "$@" -- --events "$event_dir/events.json" \
+      --artifact-root "$PWD/bazel-out" --output "$event_dir/page.html" --json "$event_dir/results.json"
+    python3 verify_reports.py "$event_dir"
   )
 fi
 if [[ "$suite" == apidocs || "$suite" == all ]]; then

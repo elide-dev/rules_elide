@@ -36,7 +36,13 @@ def _javadoc_impl(ctx):
     cp = compile_classpath(ctx.attr.deps)
     doclet_cp = runtime_classpath(ctx.attr.doclet_deps, [])
     args = _args(ctx, "javadoc")
-    args.add("--theme", ctx.attr.theme)
+
+    # rc.2 defaults to the bundled renderer. Keep the rule default stable.
+    if ctx.toolchains[TOOLCHAIN_TYPE].elide_info.javadoc_doclet:
+        if not ctx.attr.doclet:
+            args.add("--doclet", "standard" if ctx.attr.theme == "default" else "elide")
+    else:
+        args.add("--theme", ctx.attr.theme)
     args.add("--")
     args.add("-d", html.path)
     if not ctx.attr.doclet:
@@ -69,7 +75,7 @@ elide_javadoc = rule(
         "jar": attr.bool(default = True, doc = "Also produce a reproducible -javadoc.jar."),
         "opts": attr.string_list(doc = "Additional javadoc options; declare referenced files in data."),
         "srcs": attr.label_list(allow_files = [".java"], mandatory = True, doc = "Java source files to document."),
-        "theme": attr.string(default = "default", values = ["default", "elide"]),
+        "theme": attr.string(default = "default", values = ["default", "elide"], doc = "Standard Javadoc by default. Select elide for the bundled rc.2 doclet. A custom doclet takes precedence."),
     },
     toolchains = [TOOLCHAIN_TYPE],
 )

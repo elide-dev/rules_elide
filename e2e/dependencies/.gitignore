@@ -1,0 +1,3 @@
+node_modules/
+.dev/*
+!.dev/elide.lock.v2.bin

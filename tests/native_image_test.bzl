@@ -15,6 +15,9 @@ def _native_image_test_impl(ctx):
     actions = analysistest.target_actions(env)
     native_actions = [a for a in actions if a.mnemonic == "ElideNativeImage"]
     asserts.equals(env, 1, len(native_actions), "expected one ElideNativeImage action")
+    asserts.false(env, "JAVA_HOME" in native_actions[0].env)
+    asserts.false(env, "GRAALVM_HOME" in native_actions[0].env)
+    asserts.equals(env, "0", native_actions[0].env["SOURCE_DATE_EPOCH"])
     argv = native_actions[0].argv
     asserts.true(env, "-classpath" in argv, "expected `-classpath` flag")
     return analysistest.end(env)

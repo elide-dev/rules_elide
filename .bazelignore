@@ -1,10 +1,12 @@
 benchmarks
 e2e/apidocs
 e2e/cc
+e2e/dependencies
 e2e/integration
 e2e/java_builder
 e2e/kotlin_builder
 e2e/python_overlay
 e2e/rbe
+e2e/reports
 e2e/smoke
 e2e/vanilla
