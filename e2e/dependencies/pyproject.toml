@@ -1,4 +1,4 @@
 [project]
 name = "demo"
 version = "1.0.0"
-dependencies = ["idna==3.10"]
+dependencies = ["idna==3.15"]
