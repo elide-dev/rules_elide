@@ -40,6 +40,19 @@
         "pre-commit"
       ],
       "groupName": "pre-commit hooks"
+    },
+    {
+      "description": "protobuf in the root MODULE.bazel is a floor for consumers, held at 36.2: 37.0's crate universe, named `crates`, collides with consumers' own universes of that name.",
+      "matchManagers": [
+        "bazel-module"
+      ],
+      "matchFileNames": [
+        "MODULE.bazel"
+      ],
+      "matchDepNames": [
+        "protobuf"
+      ],
+      "enabled": false
     }
   ],
   "pre-commit": {
