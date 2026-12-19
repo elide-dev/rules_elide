@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Compare committed RJE exports to a read-only Elide lock in a scratch project."""
+"""Generate an SBOM or compare committed RJE exports to a read-only Elide lock in a scratch project."""
 
 import argparse
 import json
@@ -16,16 +16,19 @@ def main():
     parser.add_argument("binary", type=Path)
     parser.add_argument("manifest", type=Path)
     parser.add_argument("lock", type=Path)
-    parser.add_argument("catalog", type=Path)
-    parser.add_argument("maven_install", type=Path)
+    parser.add_argument("--sbom", choices=["spdx", "cyclonedx"])
     parser.add_argument("--scanner-pom", type=Path)
-    parser.add_argument("data", type=Path, nargs="*")
+    parser.add_argument("files", type=Path, nargs="+")
     args = parser.parse_args()
+    if args.sbom:
+        output, *data = args.files
+    else:
+        catalog, maven_install, *data = args.files
     with TemporaryDirectory() as tmp:
         root = Path(tmp).resolve()
         (root / ".dev").mkdir()
         shutil.copyfile(args.lock, root / ".dev/elide.lock.v2.bin")
-        for src in [args.manifest] + args.data:
+        for src in [args.manifest] + data:
             rel = src.relative_to(args.manifest.parent)
             if ".." in rel.parts or rel.is_absolute():
                 raise ValueError(f"Expected project input: {src}")
@@ -41,7 +44,7 @@ def main():
                 "--no-env",
                 "--no-properties",
                 "project",
-                "lock",
+                *(["sbom", "--format=" + args.sbom] if args.sbom else ["lock"]),
                 "--out",
                 graph,
             ],
@@ -55,12 +58,22 @@ def main():
             },
             check=True,
         )
+        if args.sbom:
+            doc = json.loads(graph.read_bytes())
+            if not (
+                doc.get("bomFormat") == "CycloneDX"
+                if args.sbom == "cyclonedx"
+                else doc.get("spdxVersion", "").startswith("SPDX-")
+            ):
+                raise ValueError("Invalid SBOM format")
+            shutil.copyfile(graph, output)
+            return
         exports = maven_exports(
             json.loads(graph.read_text(encoding="utf-8")), bool(args.scanner_pom)
         )
         paths = {
-            "elide.versions.toml": args.catalog,
-            "maven_install.json": args.maven_install,
+            "elide.versions.toml": catalog,
+            "maven_install.json": maven_install,
         }
         if args.scanner_pom:
             paths["elide-maven/pom.xml"] = args.scanner_pom

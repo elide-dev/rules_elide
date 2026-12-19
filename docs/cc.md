@@ -35,3 +35,26 @@ freestanding source without system headers or linking.
 | <a id="elide_cc_binary-copts"></a>copts |  Additional compiler options, e.g. `-O2` or `-Wall`.   | List of strings | optional |  `[]`  |
 | <a id="elide_cc_binary-defines"></a>defines |  Preprocessor definitions, NAME or NAME=VALUE.   | List of strings | optional |  `[]`  |
 | <a id="elide_cc_binary-linkopts"></a>linkopts |  Additional linker driver options, e.g. `-lm`.   | List of strings | optional |  `[]`  |
+
+
+<a id="elide_cc_object"></a>
+
+## elide_cc_object
+
+<pre>
+load("@rules_elide//elide/rules:cc.bzl", "elide_cc_object")
+
+elide_cc_object(<a href="#elide_cc_object-name">name</a>, <a href="#elide_cc_object-src">src</a>, <a href="#elide_cc_object-hdrs">hdrs</a>, <a href="#elide_cc_object-copts">copts</a>)
+</pre>
+
+Compile a freestanding C or C++ object with bundled Clang resource headers. No host SDK or linking.
+
+**ATTRIBUTES**
+
+
+| Name  | Description | Type | Mandatory | Default |
+| :------------- | :------------- | :------------- | :------------- | :------------- |
+| <a id="elide_cc_object-name"></a>name |  A unique name for this target.   | <a href="https://bazel.build/concepts/labels#target-names">Name</a> | required |  |
+| <a id="elide_cc_object-src"></a>src |  Source translation unit.   | <a href="https://bazel.build/concepts/labels">Label</a> | required |  |
+| <a id="elide_cc_object-hdrs"></a>hdrs |  Declared project headers.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
+| <a id="elide_cc_object-copts"></a>copts |  Extra Clang options.   | List of strings | optional |  `[]`  |

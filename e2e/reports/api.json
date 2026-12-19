@@ -1,0 +1,10 @@
+{
+  "schema": "rules_elide/java-api/1",
+  "symbols": {
+    "demo.Consumer": "public class Consumer",
+    "demo.Consumer#<init>()": "public Consumer()",
+    "demo.Consumer#greeting()": "public java.lang.String greeting()",
+    "demo.Example": "public final class Example",
+    "demo.Example#greet()": "public static java.lang.String greet()"
+  }
+}

@@ -7,8 +7,10 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from elide.private.reports import bep
-from elide.private.reports.check import normalize
-from elide.private.reports.render import coverage, render
+from elide.private.reports.check import normalize, merge
+from elide.private.reports.render import coverage, render, diagnostics
+from elide.private.reports.site import compare
+from elide.private.reports.patch import patch
 
 
 class ReportsTest(unittest.TestCase):
@@ -23,6 +25,64 @@ class ReportsTest(unittest.TestCase):
             "results": [],
         }
         self.report = {"version": "2.1.0", "runs": [self.run_data]}
+
+    def test_api_diff(self):
+        old = {
+            "schema": "rules_elide/java-api/1",
+            "symbols": {"a": "a", "b": "b", "c": "c"},
+        }
+        new = dict(old, symbols={"a": "a", "b": "int", "d": "added"})
+        findings = compare(new, old, "//:lib")["runs"][0]["results"]
+        self.assertEqual(
+            [x["ruleId"] for x in findings], ["api.changed", "api.removed"]
+        )
+        with self.assertRaises(ValueError):
+            compare(new, dict(old, schema="other"), "//:lib")
+
+    def test_duplicate_fingerprint(self):
+        finding = {
+            "level": "error",
+            "partialFingerprints": {"elide/v1": "x"},
+            "message": {"text": "problem"},
+        }
+        old = self.root / "old.json"
+        new = self.root / "new.json"
+        for path, count in ((old, 1), (new, 2)):
+            path.write_text(
+                json.dumps(
+                    {
+                        "version": "2.1.0",
+                        "runs": [
+                            {
+                                "tool": {"driver": {"name": "demo"}},
+                                "results": [finding] * count,
+                            }
+                        ],
+                    }
+                )
+            )
+        doc, code = merge([new], "error", old)
+        self.assertEqual(code, 1)
+        self.assertEqual(
+            [x["baselineState"] for x in doc["runs"][0]["results"]],
+            ["unchanged", "new"],
+        )
+        new.write_text(json.dumps(doc))
+        self.assertIn("1 errors", diagnostics(new)[0])
+
+    def test_patch_bounds(self):
+        source = self.root / "f"
+        source.write_text("hello")
+        change = {
+            "artifactLocation": {"uri": "f"},
+            "replacements": [{"deletedRegion": {"byteOffset": 4, "byteLength": 2}}],
+        }
+        report = {"runs": [{"results": [{"fixes": [{"artifactChanges": [change]}]}]}]}
+        with self.assertRaisesRegex(ValueError, "overlapping"):
+            patch({"f": source}, [report])
+        change["artifactLocation"]["uri"] = "../f"
+        with self.assertRaisesRegex(ValueError, "Unexpected"):
+            patch({"f": source}, [report])
 
     def normalized(self, code=0):
         return normalize(self.report, self.root, {"a b.java"}, {"javac"}, code, "error")

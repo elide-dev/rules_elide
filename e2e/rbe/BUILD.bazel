@@ -1,6 +1,7 @@
 load(
     "@rules_elide//elide:defs.bzl",
     "elide_analysis_report",
+    "elide_cc_object",
     "elide_check_test",
     "elide_html_report",
     "elide_java_library",
@@ -150,4 +151,9 @@ elide_js_bundle(
 elide_js_test(
     name = "web_test",
     srcs = ["sample/app.test.ts"],
+)
+
+elide_cc_object(
+    name = "object",
+    src = "sample/double.c",
 )

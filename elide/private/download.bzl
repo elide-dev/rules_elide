@@ -99,7 +99,7 @@ filegroup(
 filegroup(
     name = "elide_cc_compiler",
     srcs = glob(
-        ["lib/llvm/toolchain/bin/*-unknown-linux-gnu-clang"],
+        ["lib/llvm/toolchain/bin/*-unknown-linux-gnu-clang", "lib/llvm/toolchain/bin/*-apple-darwin-clang"],
         allow_empty = True,
     ),
 )
@@ -111,6 +111,9 @@ filegroup(
             "lib/llvm/toolchain/bin/*-unknown-linux-gnu-clang",
             "lib/llvm/toolchain/bin/*-unknown-linux-gnu.cfg",
             "lib/llvm/toolchain/bin/ld.lld",
+            "lib/llvm/toolchain/bin/*-apple-darwin-clang",
+            "lib/llvm/toolchain/bin/*-apple-darwin.cfg",
+            "lib/llvm/libelidenativetools*",
             "lib/llvm/toolchain/lib/clang/**",
             "lib/llvm/toolchain/lib/*-unknown-linux-gnu/**",
             "lib/llvm/toolchain/sysroot/*-unknown-linux-gnu/**",

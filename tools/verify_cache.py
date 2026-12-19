@@ -22,6 +22,7 @@ EXPECTED = {
     "ElideJavadoc",
     "ElideJar",
     "ElideBundle",
+    "ElideCcObject",
 }
 
 
@@ -54,6 +55,7 @@ def build(root, workspace, remote, index):
             "--batch",
             f"--output_base={base}",
             "build",
+            ":object",
             ":analysis",
             ":quality",
             ":api",
@@ -83,6 +85,7 @@ def build(root, workspace, remote, index):
     out = workspace / "bazel-bin"
     hashes = {}
     for pattern in (
+        "object.o",
         "analysis.sarif",
         "quality.html",
         "api-javadoc.jar",

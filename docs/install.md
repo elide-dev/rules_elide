@@ -51,3 +51,27 @@ Verify the committed Maven catalog and rules_jvm_external v4 lock against Elide'
 | <a id="elide_maven_lock_test-maven_install"></a>maven_install |  rules_jvm_external v4 lock.   | <a href="https://bazel.build/concepts/labels">Label</a> | required |  |
 | <a id="elide_maven_lock_test-project"></a>project |  Workspace project manifest.   | <a href="https://bazel.build/concepts/labels">Label</a> | required |  |
 | <a id="elide_maven_lock_test-scanner_pom"></a>scanner_pom |  Optional generated Maven scanner inventory.   | <a href="https://bazel.build/concepts/labels">Label</a> | optional |  `None`  |
+
+
+<a id="elide_sbom"></a>
+
+## elide_sbom
+
+<pre>
+load("@rules_elide//elide/rules:install.bzl", "elide_sbom")
+
+elide_sbom(<a href="#elide_sbom-name">name</a>, <a href="#elide_sbom-data">data</a>, <a href="#elide_sbom-format">format</a>, <a href="#elide_sbom-lock">lock</a>, <a href="#elide_sbom-project">project</a>)
+</pre>
+
+Export an Elide project lock inventory as CycloneDX or SPDX JSON without installing packages.
+
+**ATTRIBUTES**
+
+
+| Name  | Description | Type | Mandatory | Default |
+| :------------- | :------------- | :------------- | :------------- | :------------- |
+| <a id="elide_sbom-name"></a>name |  A unique name for this target.   | <a href="https://bazel.build/concepts/labels#target-names">Name</a> | required |  |
+| <a id="elide_sbom-data"></a>data |  Additional manifest inputs beneath the project directory.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
+| <a id="elide_sbom-format"></a>format |  JSON inventory format.   | String | optional |  `"cyclonedx"`  |
+| <a id="elide_sbom-lock"></a>lock |  Elide binary lock.   | <a href="https://bazel.build/concepts/labels">Label</a> | required |  |
+| <a id="elide_sbom-project"></a>project |  Workspace project manifest.   | <a href="https://bazel.build/concepts/labels">Label</a> | required |  |

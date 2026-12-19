@@ -6,6 +6,7 @@ exports_files([
     "apidocs.bzl",
     "cc.bzl",
     "format.bzl",
+    "site.bzl",
     "web.bzl",
     "install.bzl",
     "java.bzl",
@@ -114,5 +115,15 @@ bzl_library(
         "//elide:providers",
         "//elide/private:compile_common",
         "@bazel_skylib//lib:shell",
+    ],
+)
+
+bzl_library(
+    name = "site",
+    srcs = ["site.bzl"],
+    deps = [
+        "//elide:providers",
+        "//elide/private:compile_common",
+        "@rules_java//java/common",
     ],
 )

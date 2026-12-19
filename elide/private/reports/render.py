@@ -47,7 +47,10 @@ def diagnostics(path):
                 )
         for finding in run.get("results", []):
             level = finding.get("level", "warning")
-            errors += level == "error"
+            state = finding.get("baselineState")
+            errors += level == "error" and state != "unchanged"
+            if state:
+                level = f"{level} ({state})"
             locations = []
             for loc in finding.get("locations", []):
                 physical = loc.get("physicalLocation", {})

@@ -36,6 +36,11 @@ for name, labels in [
     assert sorted(r["properties"]["bazelTarget"] for r in runs) == labels
     assert (out / f"{name}.status").read_text().strip() == "0"
 
+site=out/"docs.site"
+symbols=json.loads((site/"search.json").read_text())
+assert {s["module"] for s in symbols}=={"//:api","//:consumer"}
+assert all((site/s["href"]).is_file() for s in symbols)
+assert "demo.Example#greet()" in (site/"index.html").read_text()
 prior = json.loads((out / "before.sarif").read_text())["runs"][0]["results"][0]
 current = json.loads((out / "after.sarif").read_text())["runs"][0]["results"][0]
 assert prior["partialFingerprints"] == current["partialFingerprints"]

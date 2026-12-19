@@ -154,3 +154,25 @@ The verification command runs Java with a transitive Hamcrest class from the pin
 imports a pinned wheel, reads the npm package from Bazel runfiles, runs the
 Maven consistency test and regenerates the text exports in isolation.
 See the [generated API reference](install.md) for attribute details.
+
+## Export a project SBOM
+
+```starlark
+load("@rules_elide//elide:defs.bzl", "elide_sbom")
+
+elide_sbom(
+    name = "inventory",
+    project = "elide.pkl",
+    lock = ".dev/elide.lock.v2.bin",
+    format = "cyclonedx",
+)
+```
+
+Run `bazel build :inventory` and collect `bazel-bin/inventory.cyclonedx.json`
+from the default outputs or the `elide_sbom` output group. Use
+`format = "spdx"` for SPDX JSON. The action runs `elide project sbom`
+in a private scratch directory with the declared lock and project inputs.
+Declare imported manifests in `data`. The fixture verifies direct and
+transitive Maven entries in both formats. Coverage is limited to the
+Elide binary lock. Audit separate npm and Python locks and the contents
+of packaged artifacts independently.

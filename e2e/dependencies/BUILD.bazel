@@ -1,5 +1,5 @@
 load("@npm//:defs.bzl", "npm_link_all_packages")
-load("@rules_elide//elide:defs.bzl", "elide_install", "elide_java_binary", "elide_js_binary", "elide_js_bundle", "elide_js_library", "elide_js_test", "elide_maven_lock_test", "elide_native_image")
+load("@rules_elide//elide:defs.bzl", "elide_cc_object", "elide_install", "elide_java_binary", "elide_js_binary", "elide_js_bundle", "elide_js_library", "elide_js_test", "elide_maven_lock_test", "elide_native_image", "elide_sbom")
 load("@rules_python//python:defs.bzl", "py_test")
 
 npm_link_all_packages(name = "node_modules")
@@ -88,4 +88,23 @@ elide_js_test(
     name = "web_test",
     srcs = ["math.test.ts"],
     deps = [":math"],
+)
+
+elide_cc_object(
+    name = "object",
+    src = "double.c",
+)
+
+elide_sbom(
+    name = "cyclonedx",
+    format = "cyclonedx",
+    lock = ".dev/elide.lock.v2.bin",
+    project = "elide.pkl",
+)
+
+elide_sbom(
+    name = "spdx",
+    format = "spdx",
+    lock = ".dev/elide.lock.v2.bin",
+    project = "elide.pkl",
 )

@@ -86,3 +86,34 @@ elide_maven_lock_test = rule(
     },
     toolchains = [TOOLCHAIN_TYPE],
 )
+
+def _sbom_impl(ctx):
+    tool = ctx.toolchains[TOOLCHAIN_TYPE].elide_info
+    if ctx.file.project.basename != "elide.pkl":
+        fail("Expected elide.pkl")
+    out = ctx.actions.declare_file(ctx.label.name + "." + ctx.attr.format + ".json")
+    args = ctx.actions.args()
+    args.add("--sbom", ctx.attr.format)
+    args.add_all([tool.binary, ctx.file.project, ctx.file.lock, out] + ctx.files.data)
+    ctx.actions.run(
+        executable = ctx.executable._verify,
+        inputs = depset([ctx.file.project, ctx.file.lock] + ctx.files.data, transitive = [tool.compile_tool_files]),
+        outputs = [out],
+        arguments = [args],
+        mnemonic = "ElideSbom",
+        execution_requirements = {"block-network": "1"},
+    )
+    return [DefaultInfo(files = depset([out])), OutputGroupInfo(elide_sbom = depset([out]))]
+
+elide_sbom = rule(
+    implementation = _sbom_impl,
+    doc = "Export an Elide project lock inventory as CycloneDX or SPDX JSON without installing packages.",
+    attrs = {
+        "data": attr.label_list(allow_files = True, doc = "Additional manifest inputs beneath the project directory."),
+        "format": attr.string(default = "cyclonedx", values = ["cyclonedx", "spdx"], doc = "JSON inventory format."),
+        "lock": attr.label(mandatory = True, allow_single_file = True, doc = "Elide binary lock."),
+        "project": attr.label(mandatory = True, allow_single_file = True, doc = "Workspace project manifest."),
+        "_verify": attr.label(default = "//elide/private/install:verify", cfg = "exec", executable = True),
+    },
+    toolchains = [TOOLCHAIN_TYPE],
+)

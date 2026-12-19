@@ -28,8 +28,10 @@ py_test(
     srcs = [
         "bep.py",
         "check.py",
+        "patch.py",
         "render.py",
         "reports_test.py",
+        "site.py",
     ],
     legacy_create_init = 0,
 )
@@ -37,5 +39,14 @@ py_test(
 py_binary(
     name = "patch",
     srcs = ["patch.py"],
+    legacy_create_init = 0,
+)
+
+py_binary(
+    name = "site",
+    srcs = [
+        "check.py",
+        "site.py",
+    ],
     legacy_create_init = 0,
 )

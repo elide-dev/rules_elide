@@ -222,3 +222,28 @@ remain in the report with `baselineState`. Matching uses the target, engine,
 rule, severity, message, relative source and trimmed source line. Duplicates
 consume separate baseline entries. This is a heuristic for line shifts.
 Regenerate older reports without fingerprints before using them as baselines.
+
+## Publish a Java site and review API changes
+
+```starlark
+load("@rules_elide//elide:defs.bzl", "elide_api_check", "elide_check_test", "elide_docs_site")
+
+elide_docs_site(name = "docs", targets = [":lib"])
+elide_api_check(name = "compat", site = ":docs", baseline = "api.json")
+elide_check_test(name = "compat_test", check = ":compat")
+```
+
+Build `:docs` first. Open `bazel-bin/docs.site/index.html` to filter symbols
+offline and follow links into each module. Review and commit
+`bazel-bin/docs.api.json` as `api.json` to establish the baseline. Run
+`bazel test :compat_test` to reject removals and changed declarations.
+Additions pass. Review the SARIF and JUnit from `:compat` before replacing
+the baseline. This is a source signature check with the rc.2 doclet.
+Binary compatibility and behavioral changes require separate testing.
+
+The [documentation aspect](site.md) generates each workspace Java module
+once across `deps` and `exports`. It uses declared Java sources and the
+compile classpath. Set `transitive = False` to index direct modules only,
+or tag an individual library `no-elide-docs` to skip its sources.
+Duplicate public symbol IDs fail site assembly. To inspect a single module
+run `bazel build //:lib --aspects=@rules_elide//elide:aspects.bzl%elide_docs_aspect --output_groups=elide_docs`.

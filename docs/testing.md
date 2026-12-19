@@ -69,7 +69,9 @@ freshness. They also run the real-toolchain jobs: KotlinBuilder and JavaBuilder
 unit/protocol execution, the JavaBuilder shim fixture, the JVM output/pruning
 checks, full native KAPT/KSP fixtures, Python integration, and the API reference
 fixture. The Elide 1.7 job verifies dependency consumption and isolated relocking,
-then tests checks, reports and bundled Javadoc. Those jobs use
+including CycloneDX and SPDX inventories, a freestanding C object and
+TypeScript bundling, tests and LCOV. It exercises SARIF baselines, formatting
+patches, offline reports, bundled Javadoc and Java API snapshot checks. Those jobs use
 the same `tools/verify_integrations.sh` runner as local development. Real
 processor and Python adapter fixtures currently select Linux x86_64 explicitly.
 
@@ -77,6 +79,7 @@ The macOS Bazel 8/9 analysis tests run on a self-hosted pool, so they run for
 main pushes and same-repository pull requests only; fork pull requests do not
 get macOS coverage until they merge. The separate RBE job requires the
 configured BuildBuddy secret and is gated to trusted events in the same way.
+That job runs the [two-build cache audit](execution.md) against BuildBuddy.
 Compile benchmarks run only for pull requests that target `main`.
 
 Main pushes repeat every job above. Release-please pull requests skip them

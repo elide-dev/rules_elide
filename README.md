@@ -26,6 +26,9 @@ with the integration limitations described below.
 | Keep existing `kt_jvm_*` targets | [KotlinBuilder adapter](docs/kotlin_builder.md), including native ABI, KAPT, and KSP2 |
 | Run ordinary `py_binary` / `py_test` targets on Elide | [Python runtime adapter](docs/python.md); optional matching overlay |
 | Install and relock Maven, npm and PyPI dependencies | [Elide locks and Bazel repositories](docs/dependencies.md) |
+| Measure cache reuse and build with bundled LLVM | [Execution and caching](docs/execution.md) |
+| Assemble Java documentation and compare public signatures | [Java API review](docs/elide-1.7.md#publish-a-java-site-and-review-api-changes) |
+| Export CycloneDX or SPDX inventories | [Project SBOM](docs/dependencies.md#export-a-project-sbom) |
 | Check targets, inspect Bazel events and combine SARIF, JUnit and LCOV | [Static analysis and offline reports](docs/elide-1.7.md) |
 | Generate docs, archives, reports, or C bindings | [JVM tools](#jvm-documentation-and-tooling) and [worked examples](docs/examples.md) |
 

@@ -8,7 +8,7 @@ Run `python3 tools/verify_cache.py` for a local disk-cache audit. Run
 The latter uploads build events and uses remote execution. Both runs
 operate in temporary workspaces and leave the caller's Bazel outputs alone.
 
-The audit compiles Java, checks formatting, lint and types, merges SARIF,
+The audit compiles Java and freestanding C, checks formatting, lint and types, merges SARIF,
 renders HTML, packages Javadoc and bundles TypeScript. It uses two separate
 output bases. The second build must report a cache hit from the selected
 backend for every Elide action. It compares SHA-256 digests and paths for
@@ -45,3 +45,22 @@ The rc.2 Java alias still invokes Bash and POSIX utilities. The action gives
 it a small explicit set of shell tools and a private home and temporary
 directory. Apple SDK files and these host utilities remain platform dependencies.
 Do not infer cross-compilation or remote Native Image support from this test.
+
+## Compile with bundled LLVM
+
+```starlark
+load("@rules_elide//elide:defs.bzl", "elide_cc_object")
+
+elide_cc_object(name = "object", src = "double.c")
+```
+
+Run `bazel build :object` to produce `object.o` with the execution platform's
+bundled Clang and resource headers. List project headers in `hdrs`.
+Freestanding compilation disables system includes. Avoid host paths in
+`copts`. The rc.2 Linux x86_64 distribution lacks the sysroot needed to
+link hosted C programs. The Linux `e2e/cc` fixture pins a distribution
+with a sysroot for that separate contract.
+
+Use a Linux x86_64 host for the remote fixture. Cross-host analysis from
+macOS also requires a compatible C++ toolchain for Bazel's auxiliary
+`zipper` executable. The freestanding object rule does not register one.

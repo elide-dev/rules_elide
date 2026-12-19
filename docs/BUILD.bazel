@@ -94,6 +94,7 @@ filegroup(
         ":providers_doc",
         ":python_toolchain_doc",
         ":reports_doc",
+        ":site_doc",
         ":toolchain_doc",
         ":web_doc",
     ],
@@ -139,4 +140,11 @@ stardoc(
     out = "web.md",
     input = "//elide/rules:web.bzl",
     deps = ["//elide/rules:web"] + _DOC_DEPS,
+)
+
+stardoc(
+    name = "site_doc",
+    out = "site.md",
+    input = "//elide/rules:site.bzl",
+    deps = ["//elide/rules:site"] + _DOC_DEPS,
 )

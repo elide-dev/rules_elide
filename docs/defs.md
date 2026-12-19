@@ -30,6 +30,28 @@ Check existing targets and merge their SARIF runs. Shared dependencies are inclu
 | <a id="elide_analysis_report-transitive"></a>transitive |  Include deps and exports recursively.   | Boolean | optional |  `False`  |
 
 
+<a id="elide_api_check"></a>
+
+## elide_api_check
+
+<pre>
+load("@rules_elide//elide:defs.bzl", "elide_api_check")
+
+elide_api_check(<a href="#elide_api_check-name">name</a>, <a href="#elide_api_check-baseline">baseline</a>, <a href="#elide_api_check-site">site</a>)
+</pre>
+
+Report removed symbols and changed declared signatures as SARIF. Pair with elide_check_test to enforce.
+
+**ATTRIBUTES**
+
+
+| Name  | Description | Type | Mandatory | Default |
+| :------------- | :------------- | :------------- | :------------- | :------------- |
+| <a id="elide_api_check-name"></a>name |  A unique name for this target.   | <a href="https://bazel.build/concepts/labels#target-names">Name</a> | required |  |
+| <a id="elide_api_check-baseline"></a>baseline |  Reviewed .api.json snapshot.   | <a href="https://bazel.build/concepts/labels">Label</a> | required |  |
+| <a id="elide_api_check-site"></a>site |  An elide_docs_site target.   | <a href="https://bazel.build/concepts/labels">Label</a> | required |  |
+
+
 <a id="elide_apidocs"></a>
 
 ## elide_apidocs
@@ -132,6 +154,29 @@ freestanding source without system headers or linking.
 | <a id="elide_cc_binary-linkopts"></a>linkopts |  Additional linker driver options, e.g. `-lm`.   | List of strings | optional |  `[]`  |
 
 
+<a id="elide_cc_object"></a>
+
+## elide_cc_object
+
+<pre>
+load("@rules_elide//elide:defs.bzl", "elide_cc_object")
+
+elide_cc_object(<a href="#elide_cc_object-name">name</a>, <a href="#elide_cc_object-src">src</a>, <a href="#elide_cc_object-hdrs">hdrs</a>, <a href="#elide_cc_object-copts">copts</a>)
+</pre>
+
+Compile a freestanding C or C++ object with bundled Clang resource headers. No host SDK or linking.
+
+**ATTRIBUTES**
+
+
+| Name  | Description | Type | Mandatory | Default |
+| :------------- | :------------- | :------------- | :------------- | :------------- |
+| <a id="elide_cc_object-name"></a>name |  A unique name for this target.   | <a href="https://bazel.build/concepts/labels#target-names">Name</a> | required |  |
+| <a id="elide_cc_object-src"></a>src |  Source translation unit.   | <a href="https://bazel.build/concepts/labels">Label</a> | required |  |
+| <a id="elide_cc_object-hdrs"></a>hdrs |  Declared project headers.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
+| <a id="elide_cc_object-copts"></a>copts |  Extra Clang options.   | List of strings | optional |  `[]`  |
+
+
 <a id="elide_check"></a>
 
 ## elide_check
@@ -175,6 +220,28 @@ Fail on the recorded verdict of an elide_check target without rerunning the anal
 | :------------- | :------------- | :------------- | :------------- | :------------- |
 | <a id="elide_check_test-name"></a>name |  A unique name for this target.   | <a href="https://bazel.build/concepts/labels#target-names">Name</a> | required |  |
 | <a id="elide_check_test-check"></a>check |  Check to enforce.   | <a href="https://bazel.build/concepts/labels">Label</a> | required |  |
+
+
+<a id="elide_docs_site"></a>
+
+## elide_docs_site
+
+<pre>
+load("@rules_elide//elide:defs.bzl", "elide_docs_site")
+
+elide_docs_site(<a href="#elide_docs_site-name">name</a>, <a href="#elide_docs_site-targets">targets</a>, <a href="#elide_docs_site-transitive">transitive</a>)
+</pre>
+
+Build an offline Java documentation site and a sorted public signature snapshot with Elide 1.7.
+
+**ATTRIBUTES**
+
+
+| Name  | Description | Type | Mandatory | Default |
+| :------------- | :------------- | :------------- | :------------- | :------------- |
+| <a id="elide_docs_site-name"></a>name |  A unique name for this target.   | <a href="https://bazel.build/concepts/labels#target-names">Name</a> | required |  |
+| <a id="elide_docs_site-targets"></a>targets |  Java library targets to document.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | required |  |
+| <a id="elide_docs_site-transitive"></a>transitive |  Traverse deps and exports.   | Boolean | optional |  `True`  |
 
 
 <a id="elide_format"></a>
@@ -875,6 +942,30 @@ elide_native_image(<a href="#elide_native_image-name">name</a>, <a href="#elide_
 | <a id="elide_native_image-native_image_opts"></a>native_image_opts |  Extra flags appended to the native-image invocation.   | List of strings | optional |  `[]`  |
 
 
+<a id="elide_sbom"></a>
+
+## elide_sbom
+
+<pre>
+load("@rules_elide//elide:defs.bzl", "elide_sbom")
+
+elide_sbom(<a href="#elide_sbom-name">name</a>, <a href="#elide_sbom-data">data</a>, <a href="#elide_sbom-format">format</a>, <a href="#elide_sbom-lock">lock</a>, <a href="#elide_sbom-project">project</a>)
+</pre>
+
+Export an Elide project lock inventory as CycloneDX or SPDX JSON without installing packages.
+
+**ATTRIBUTES**
+
+
+| Name  | Description | Type | Mandatory | Default |
+| :------------- | :------------- | :------------- | :------------- | :------------- |
+| <a id="elide_sbom-name"></a>name |  A unique name for this target.   | <a href="https://bazel.build/concepts/labels#target-names">Name</a> | required |  |
+| <a id="elide_sbom-data"></a>data |  Additional manifest inputs beneath the project directory.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
+| <a id="elide_sbom-format"></a>format |  JSON inventory format.   | String | optional |  `"cyclonedx"`  |
+| <a id="elide_sbom-lock"></a>lock |  Elide binary lock.   | <a href="https://bazel.build/concepts/labels">Label</a> | required |  |
+| <a id="elide_sbom-project"></a>project |  Workspace project manifest.   | <a href="https://bazel.build/concepts/labels">Label</a> | required |  |
+
+
 <a id="elide_toolchain"></a>
 
 ## elide_toolchain
@@ -1034,6 +1125,31 @@ elide_check_aspect()
 </pre>
 
 Expose direct and transitive formatting, lint and JVM type checks as lazy output groups.
+
+**ASPECT ATTRIBUTES**
+
+
+| Name | Type |
+| :------------- | :------------- |
+| deps| String |
+| exports| String |
+
+
+**ATTRIBUTES**
+
+
+
+<a id="elide_docs_aspect"></a>
+
+## elide_docs_aspect
+
+<pre>
+load("@rules_elide//elide:defs.bzl", "elide_docs_aspect")
+
+elide_docs_aspect()
+</pre>
+
+Document workspace JavaInfo sources with the bundled Elide doclet, once per configured target.
 
 **ASPECT ATTRIBUTES**
 

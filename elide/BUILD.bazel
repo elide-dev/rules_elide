@@ -104,6 +104,7 @@ bzl_library(
         "//elide/rules:native_image",
         "//elide/rules:processing",
         "//elide/rules:reports",
+        "//elide/rules:site",
         "//elide/rules:web",
         "@bazel_skylib//rules:common_settings",
     ],
@@ -112,7 +113,10 @@ bzl_library(
 bzl_library(
     name = "aspects",
     srcs = ["aspects.bzl"],
-    deps = ["//elide/rules:reports"],
+    deps = [
+        "//elide/rules:reports",
+        "//elide/rules:site",
+    ],
 )
 
 alias(

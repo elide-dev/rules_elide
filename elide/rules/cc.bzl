@@ -33,6 +33,8 @@ def _object_path(ctx, src):
 
 def _elide_cc_binary_impl(ctx):
     compiler, tool_files = _compiler(ctx)
+    if (compiler.basename.endswith("-apple-darwin-clang") or compiler.basename.endswith("-unknown-linux-gnu-clang")) and not any(["/sysroot/" in f.path for f in tool_files.to_list()]):
+        fail("This distribution has no bundled Linux sysroot. Use elide_cc_object for freestanding sources or select a Linux distribution with a sysroot.")
     headers = [f for f in ctx.files.srcs if f.extension == "h"] + ctx.files.hdrs
     sources = [f for f in ctx.files.srcs if f.extension == "c"]
     if not sources:
@@ -113,5 +115,36 @@ freestanding source without system headers or linking.
         ),
     },
     executable = True,
+    toolchains = [TOOLCHAIN_TYPE],
+)
+
+def _object(ctx):
+    compiler, tools = _compiler(ctx)
+    output = ctx.actions.declare_file(ctx.label.name + ".o")
+    args = ctx.actions.args()
+    args.add_all(_BASE_FLAGS)
+    args.add_all(["-ffreestanding", "-nostdlibinc", "-Werror=date-time", "-fdebug-compilation-dir=.", "-iquote", ".", "-iquote", ctx.bin_dir.path])
+    args.add_all(ctx.attr.copts)
+    args.add("-c", ctx.file.src)
+    args.add("-o", output)
+    ctx.actions.run(
+        executable = compiler,
+        arguments = [args],
+        inputs = depset([ctx.file.src] + ctx.files.hdrs, transitive = [tools]),
+        outputs = [output],
+        env = {},
+        mnemonic = "ElideCcObject",
+        progress_message = "Compiling freestanding object %{label}",
+    )
+    return [DefaultInfo(files = depset([output]))]
+
+elide_cc_object = rule(
+    implementation = _object,
+    doc = "Compile a freestanding C or C++ object with bundled Clang resource headers. No host SDK or linking.",
+    attrs = {
+        "copts": attr.string_list(doc = "Extra Clang options."),
+        "hdrs": attr.label_list(allow_files = True, doc = "Declared project headers."),
+        "src": attr.label(mandatory = True, allow_single_file = [".c", ".cc", ".cpp", ".cxx"], doc = "Source translation unit."),
+    },
     toolchains = [TOOLCHAIN_TYPE],
 )

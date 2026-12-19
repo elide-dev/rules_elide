@@ -13,13 +13,14 @@ load(
 load(
     "//elide/rules:cc.bzl",
     _elide_cc_binary = "elide_cc_binary",
+    _elide_cc_object = "elide_cc_object",
 )
 load(
     "//elide/rules:format.bzl",
     _elide_format = "elide_format",
     _elide_format_patch = "elide_format_patch",
 )
-load("//elide/rules:install.bzl", _elide_install = "elide_install", _elide_maven_lock_test = "elide_maven_lock_test")
+load("//elide/rules:install.bzl", _elide_install = "elide_install", _elide_maven_lock_test = "elide_maven_lock_test", _elide_sbom = "elide_sbom")
 load(
     "//elide/rules:java.bzl",
     _elide_java_binary = "elide_java_binary",
@@ -57,6 +58,7 @@ load(
     _elide_check_test = "elide_check_test",
     _elide_html_report = "elide_html_report",
 )
+load("//elide/rules:site.bzl", _elide_api_check = "elide_api_check", _elide_docs_aspect = "elide_docs_aspect", _elide_docs_site = "elide_docs_site")
 load("//elide/rules:web.bzl", _elide_js_binary = "elide_js_binary", _elide_js_bundle = "elide_js_bundle", _elide_js_library = "elide_js_library", _elide_js_test = "elide_js_test")
 load(
     ":providers.bzl",
@@ -72,8 +74,10 @@ ElideInfo = _ElideInfo
 ElideToolchainInfo = _ElideToolchainInfo
 elide_apidocs = _elide_apidocs
 elide_cc_binary = _elide_cc_binary
+elide_cc_object = _elide_cc_object
 elide_format = _elide_format
 elide_format_patch = _elide_format_patch
+elide_sbom = _elide_sbom
 elide_install = _elide_install
 elide_maven_lock_test = _elide_maven_lock_test
 elide_java_binary = _elide_java_binary
@@ -103,3 +107,6 @@ elide_js_binary = _elide_js_binary
 elide_js_bundle = _elide_js_bundle
 elide_js_test = _elide_js_test
 ElideWebInfo = _ElideWebInfo
+elide_docs_site = _elide_docs_site
+elide_docs_aspect = _elide_docs_aspect
+elide_api_check = _elide_api_check

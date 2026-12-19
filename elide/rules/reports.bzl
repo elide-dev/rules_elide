@@ -93,7 +93,7 @@ def _aspect_impl(target, ctx):
     if "no-elide-check" not in getattr(ctx.rule.attr, "tags", []):
         sources = [
             f
-            for f in getattr(ctx.rule.files, "srcs", []) + getattr(ctx.rule.files, "entry_point", [])
+            for f in depset(getattr(ctx.rule.files, "srcs", []) + getattr(ctx.rule.files, "entry_point", [])).to_list()
             if f.is_source and f.extension in _LANGUAGES and not f.short_path.startswith("../")
         ]
     direct = {}
