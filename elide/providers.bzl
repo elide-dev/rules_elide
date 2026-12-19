@@ -28,3 +28,11 @@ ElideInfo = provider(
         "manifest": "File or None. Optional elide.pkl-style project manifest.",
     },
 )
+
+ElideReportInfo = provider(
+    doc = "Machine-readable check result and its independently enforceable verdict.",
+    fields = {
+        "sarif": "File. SARIF 2.1.0 findings with workspace-relative locations.",
+        "status": "File. Zero for a passing check, one for findings at the threshold.",
+    },
+)

@@ -3,7 +3,7 @@
 
 load("@bazel_skylib//lib:unittest.bzl", "analysistest", "asserts")
 load("@bazel_skylib//rules:write_file.bzl", "write_file")
-load("//elide:defs.bzl", "elide_jar", "elide_javadoc", "elide_javap", "elide_jdeps", "elide_jextract", "elide_kapt", "elide_ksp")
+load("//elide:defs.bzl", "elide_check", "elide_html_report", "elide_jar", "elide_javadoc", "elide_javap", "elide_jdeps", "elide_jextract", "elide_kapt", "elide_ksp")
 
 def _tools_test_impl(ctx):
     env = analysistest.begin(ctx)
@@ -50,6 +50,8 @@ def jvm_tools_test_suite(name):
     for file, content in [("Doc.java", "public class Doc {}"), ("api.h", "int add(int a, int b);"), ("types.h", "typedef int number;"), ("processor.jar", "analysis-only fixture")]:
         write_file(name = "_tool_" + file, out = "tool_fixture/" + file, content = [content], tags = ["manual"])
     common = {"tags": ["manual"], "testonly": True}
+    elide_check(name = "_check", srcs = [":_tool_Doc.java"], only = ["types"], fail_on = "warning", **common)
+    elide_html_report(name = "_report", check = [":_check"], **common)
     elide_javadoc(name = "_doc", srcs = [":_tool_Doc.java"], theme = "elide", **common)
     elide_jar(name = "_archive", srcs = [":_tool_Doc.java"], strip_prefix = "tests/tool_fixture", **common)
     elide_jdeps(name = "_jdeps", srcs = [":_dep_lib_fixture"], **common)
@@ -58,6 +60,8 @@ def jvm_tools_test_suite(name):
     elide_kapt(name = "_kapt", srcs = [":_tool_Doc.java"], processor_jars = [":_tool_processor.jar"], processors = ["example.P"], processor_options = {"name": "Generated"}, **common)
     elide_ksp(name = "_ksp", srcs = [":_tool_Doc.java"], processor_jars = [":_tool_processor.jar"], **common)
     cases = [
+        ("check", "ElideCheck", ["--only", "types", "--lang", "java", "--fail-on", "warning"], ["Doc.java"], [".sarif", ".status"]),
+        ("report", "ElideHtmlReport", ["--check", "--output"], ["_check.sarif"], [".html"]),
         ("doc", "ElideJavadoc", ["--theme", "elide", "-notimestamp"], ["Doc.java"], ["-javadoc.jar", "_html"]),
         ("archive", "ElideJar", ["--date=1980-01-01T00:00:02Z", "Doc.java"], ["Doc.java"], [".jar"]),
         ("jdeps", "ElideJdeps", ["jdeps"], [], [".txt"]),
@@ -73,7 +77,11 @@ def jvm_tools_test_suite(name):
     elide_javap(name = "_empty_javap", **common)
     elide_kapt(name = "_missing_processor", srcs = [":_tool_Doc.java"], **common)
     elide_ksp(name = "_named_ksp", srcs = [":_tool_Doc.java"], processor_jars = [":_tool_processor.jar"], processors = ["example.P"], **common)
+    elide_check(name = "_bad_category", srcs = [":_tool_Doc.java"], only = ["fix"], **common)
+    elide_html_report(name = "_empty_report", **common)
     invalid_cases = [
+        ("bad_category", "only requires one or more"),
+        ("empty_report", "Provide at least one report input"),
         ("bad_strip", "is not under strip_prefix"),
         ("empty_jdeps", "requires at least one jar or class file"),
         ("empty_javap", "requires at least one class name"),

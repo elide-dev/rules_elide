@@ -16,8 +16,7 @@ with the integration limitations described below.
 
 > **Status: evolving API.** Pin a release or specific commit and review the
 > [compatibility and coverage limits](docs/testing.md) before upgrading.
-> See the [Elide 1.7 integration plan](docs/elide-1.7.md) for proposed static
-> analysis, HTML reports and Javadoc changes.
+> See [Elide 1.7](docs/elide-1.7.md) for static analysis, HTML reports and Javadoc.
 
 ## Choose your integration
 
@@ -26,6 +25,7 @@ with the integration limitations described below.
 | Compile Java/Kotlin directly with Elide | `elide_java_*` / `elide_kotlin_*` rules and the quick start below |
 | Keep existing `kt_jvm_*` targets | [KotlinBuilder adapter](docs/kotlin_builder.md), including native ABI, KAPT, and KSP2 |
 | Run ordinary `py_binary` / `py_test` targets on Elide | [Python runtime adapter](docs/python.md); optional matching overlay |
+| Check sources and combine SARIF, JUnit and LCOV | [Static analysis and offline reports](docs/elide-1.7.md) |
 | Generate docs, archives, reports, or C bindings | [JVM tools](#jvm-documentation-and-tooling) and [worked examples](docs/examples.md) |
 
 Bazel 8+ and Bzlmod are required. Elide distributions are pinned by version and
@@ -92,13 +92,15 @@ bazel run //:app
 | `elide_kotlin_test`   | `_library` + JUnit Platform launcher                              | [docs/kotlin.md](docs/kotlin.md) |
 | `elide_native_image`  | Native AOT binary from JavaInfo deps (via `elide native-image`)   | [docs/native_image.md](docs/native_image.md) |
 | `elide_cc_binary`     | Hermetic C executable built with Elide's bundled clang/lld/sysroot (Linux) | [docs/c.md](docs/c.md) |
+| `elide_check`, `elide_check_test` | Read-only SARIF analysis and a separate verdict test | [docs/reports.md](docs/reports.md) |
+| `elide_html_report` | Standalone HTML from check/build SARIF, JUnit XML and LCOV | [docs/reports.md](docs/reports.md) |
 | `elide_format`        | In-place format `.java` (google-java-format) or `.kt` (ktfmt)     | [docs/format.md](docs/format.md) |
 | `elide_apidocs`       | API reference site and `.tar.gz` from JavaInfo targets with a custom doclet (elide-dev/doclet by default), rendered by Elide | [docs/api_reference.md](docs/api_reference.md) |
 | `register_elide_python_toolchain` | Opt-in Python 3.13 runtime for ordinary rules_python targets | [docs/python.md](docs/python.md) |
 | `elide_toolchain`     | Wrap an elide binary as a Bazel toolchain                         | [docs/toolchain.md](docs/toolchain.md) |
 | `register_elide_kotlin_toolchain` | Drop-in `rules_kotlin` toolchain swap — `kt_jvm_*` targets compile via Elide with no BUILD changes | [docs/kotlin_builder.md](docs/kotlin_builder.md) |
 
-Providers: `ElideToolchainInfo`, `ElideInfo` ([docs/providers.md](docs/providers.md)).
+Providers: `ElideToolchainInfo`, `ElideInfo`, `ElideReportInfo` ([docs/providers.md](docs/providers.md)).
 Top-level entry point: [`@rules_elide//elide:defs.bzl`](docs/defs.md).
 
 ## Toolchain resolution
@@ -130,8 +132,8 @@ launcher templates are POSIX `sh` only. See `Roadmap` below.
 
 The default Elide version is **1.6.2**. Pins also include 1.6.0, 1.6.1,
 1.6.3, the 1.6.2 nightlies dated 20261102 and 20261103, and the 1.6.3
-nightly dated 20261111. To try the release candidate, use
-`elide.install(version = "1.7.0-rc.1")`.
+nightly dated 20261111. Both 1.7.0 release candidates are available.
+Use `elide.install(version = "1.7.0-rc.2")` for the new checks and doclet.
 
 ## Python overlays
 
@@ -141,7 +143,7 @@ Enable the matching Python runtime when installing a pinned release:
 elide.install(version = "1.6.2", python = True)
 ```
 
-Python overlays are pinned for 1.6.0 through 1.6.3, 1.7.0-rc.1, and the supported
+Python overlays are pinned for 1.6.0 through 1.6.3, both 1.7.0 candidates and the supported
 1.6.2 and 1.6.3 nightlies on all four release platforms. The overlay is verified separately and
 extracted after the base archive, replacing its executable and adding Python
 resources and the component marker. Missing overlay pins fail during module
@@ -231,7 +233,8 @@ must be declared. `jextract` runs on the execution platform; it does not infer a
 cross-compilation sysroot. Its FFM bindings require an appropriate JDK (22+).
 The `elide` Javadoc theme requires a distribution/doclet classpath containing
 `dev.elide.doclet.ElideDoclet`; the published 1.6.2 archive cannot load that
-class, so use the default theme with that release.
+class, so use the default theme with that release. Elide 1.7.0-rc.2 bundles
+the renderer and supports `theme = "elide"` directly.
 
 Processor rules are generation steps: consume their source jars in
 `rules_java`/`rules_kotlin` and use `generated_classes` for processor resources.

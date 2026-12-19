@@ -8,6 +8,7 @@ is not the same as checking the generated artifacts.
 | --- | --- | --- |
 | Version/overlay selection | Known pins, matching overlay hashes, provider runtime inputs isolated from JVM inputs | `tests/versions_test.bzl`, `tests/toolchain_test.bzl` |
 | Java/Kotlin rules | Providers, classpaths, ABI actions, resource and processor handling | `tests/java_rule_test.bzl`, `tests/kotlin_rule_test.bzl` |
+| Checks and HTML | Analysis and renderer tests, plus an opt-in rc.2 fixture for SARIF, test verdicts, HTML and bundled Javadoc | `tests/jvm_tools_test.bzl`, `elide/private/reports/reports_test.py`, `e2e/reports/` |
 | JVM tools | Flags, declared headers/processors, outputs, invalid prefixes/empty requests/missing processors | `tests/jvm_tools_test.bzl` |
 | Compiler metadata | Reports, labels, output groups, pruning disabled around processors/plugins | `tests/compile_metadata_test.bzl` |
 | KotlinBuilder | Flag parsing, native/legacy routing, ABI/jdeps plans, strict-deps classifications | `tests/kotlin_builder/` |
@@ -26,7 +27,7 @@ is not the same as checking the generated artifacts.
 | Python execution | Transitive imports, data, runtime identity, module mode, arguments, child exit codes, expected Bazel test failure, environment isolation, Python-version selection | `e2e/python_overlay/` |
 
 Run `tools/verify_integrations.sh all` from the repository root for the supported
-real-runtime fixtures, or choose `jvm`, `java_builder`, `kotlin`, `python`, `apidocs`, or `cc`. See
+real-runtime fixtures, or choose `jvm`, `java_builder`, `kotlin`, `python`, `apidocs`, `reports`, or `cc`. See
 [CONTRIBUTING.md](../CONTRIBUTING.md) for the faster root test commands.
 
 ## Runtime upgrade verification
@@ -83,7 +84,7 @@ because they only touch the changelog and version files.
 
 - Native-image execution remains outside the passing integration runner.
 - The Elide-themed Javadoc doclet is missing from the published 1.6.2 archive;
-  only the standard `elide_javadoc` theme has real execution coverage. Custom
+  the local rc.2 reports fixture executes both built-in themes. Custom
   doclets are covered through `elide_apidocs` with elide-dev/doclet, built from a
   pinned, unreleased commit; other doclets have analysis coverage only.
 - `elide_apidocs` has run under BuildBuddy RBE manually, not in the RBE CI job,

@@ -1,0 +1,74 @@
+load("@rules_elide//elide:defs.bzl", "elide_check", "elide_check_test", "elide_html_report", "elide_javadoc")
+
+elide_javadoc(
+    name = "reference",
+    srcs = ["Example.java"],
+    theme = "elide",
+)
+
+elide_javadoc(
+    name = "standard",
+    srcs = ["Example.java"],
+)
+
+elide_check(
+    name = "quality",
+    srcs = ["Example.java"],
+    only = [
+        "fmt",
+        "lint",
+        "types",
+    ],
+)
+
+elide_check_test(
+    name = "quality_test",
+    check = ":quality",
+)
+
+elide_check(
+    name = "findings",
+    srcs = ["Bad.java"],
+    only = [
+        "fmt",
+        "types",
+    ],
+)
+
+elide_check_test(
+    name = "findings_test",
+    check = ":findings",
+    tags = ["manual"],
+)
+
+elide_check(
+    name = "kotlin",
+    srcs = ["Example.kt"],
+    only = [
+        "fmt",
+        "lint",
+        "types",
+    ],
+)
+
+elide_check(
+    name = "web",
+    srcs = [
+        "sample.js",
+        "sample.ts",
+    ],
+    fail_on = "warning",
+)
+
+elide_html_report(
+    name = "overview",
+    build = ["build.sarif"],
+    check = [
+        ":quality",
+        ":findings",
+        ":kotlin",
+        ":web",
+    ],
+    coverage = ["lcov.info"],
+    tests = ["junit.xml"],
+)

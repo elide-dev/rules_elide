@@ -54,7 +54,7 @@ DEFAULT_CHANNEL = "nightly"
 # Hashes verified 2026-10-18 against GitHub release tag v1.6.0.
 # 1.6.1/1.6.2 release and nightly hashes from GitHub asset digests, 2026-11-04.
 # 1.6.3 release hashes from GitHub asset digests, 2026-11-13.
-# 1.7.0-rc.1 archives verified against release checksums and GitHub asset digests.
+# 1.7.0-rc.1 and 1.7.0-rc.2 archives verified against release checksums and GitHub asset digests.
 ELIDE_VERSIONS = {
     "1.2.0+20260602": {
         ("linux", "amd64"): "sha256-yIQZwU4nM0SN19Zj2rdikdWBpj9d+fVlJK0d10p3DRA=",
@@ -164,6 +164,12 @@ ELIDE_VERSIONS = {
         ("macos", "arm64"): "sha256-UQgsbvqWWWN4PFta1SY7SpVWM5IRst/FymE7d+rBpAk=",
         ("windows", "amd64"): "sha256-YJUh9GlVZm266zunSmlGBXFOBt+tWm/aC4GbI1Zkir0=",
     },
+    "1.7.0-rc.2": {
+        ("linux", "amd64"): "sha256-DRWyCkcYHjWZJvLl6lZjioUYHUzcdmVSG0UB1Cedcg8=",
+        ("linux", "arm64"): "sha256-vMU/ZtIVmmY0jveuGFJkFa+pZPZqXTqfbRGgTT2NEvM=",
+        ("macos", "arm64"): "sha256-x1tfV7juduELhcoIY6/bAT+DYTKPNmShJM0JTV/UyAI=",
+        ("windows", "amd64"): "sha256-i1a0cUKM0jLdqUVViBTnttMQPLMoRHSuZS3DgQaLrwQ=",
+    },
 }
 
 # Optional Python overlays, matched to the base release; GitHub asset digests.
@@ -216,6 +222,12 @@ PYTHON_VERSIONS = {
         ("macos", "arm64"): "sha256-F3wd2xjFq9yA6QlrnTNLgSjRPbrndM2SXk9JO1WODMk=",
         ("windows", "amd64"): "sha256-DDc/ArR/jfDQW+UKNM/CvpUSWM3lYkpKnFcgkAAHBSM=",
     },
+    "1.7.0-rc.2": {
+        ("linux", "amd64"): "sha256-zMhJIsJQup4TRQMA2Lp4yqdMLgwlkzWb4yLRalOQh7w=",
+        ("linux", "arm64"): "sha256-r4vW4aeLu+R5NHX8MHwpVQ/1sNUQuTosQRCLkWWCWhA=",
+        ("macos", "arm64"): "sha256-2+wswC+Umu4yTBCq9Ds2cUFqLq/rmwHRg7OYQRU7B/c=",
+        ("windows", "amd64"): "sha256-lJMDASDVCBCTRkUUGMtuV3c+faGPxFqiPcpBpl6iUWw=",
+    },
 }
 
 # Versions whose GitHub release tag differs from the version string. Nightly tags
@@ -227,6 +239,7 @@ RELEASE_TAGS = {
     "1.6.2": "v1.6.2",
     "1.6.3": "v1.6.3",
     "1.7.0-rc.1": "v1.7.0-rc.1",
+    "1.7.0-rc.2": "v1.7.0-rc.2",
 }
 
 def release_tag(version):

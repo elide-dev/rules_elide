@@ -1,0 +1,4 @@
+<testsuites><testsuite name="example" tests="2" failures="1">
+  <testcase name="ok"/>
+  <testcase name="bad"><failure message="expected &lt;script&gt;"/></testcase>
+</testsuite></testsuites>

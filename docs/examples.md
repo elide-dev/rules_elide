@@ -4,6 +4,15 @@ These examples point to checked-in workspaces with pinned dependencies. Run the
 commands from the repository root; each subshell selects the correct workspace.
 The verification runner checks artifacts in addition to building targets.
 
+## Build an offline quality report
+
+```sh
+(cd e2e/reports && bazel build :overview && bazel test :quality_test)
+```
+
+Open `e2e/reports/bazel-bin/overview.html`. See [Elide 1.7](elide-1.7.md)
+for check thresholds, machine-readable inputs and the negative fixture.
+
 ## Publish Java API documentation and inspect a library
 
 The [JVM sample BUILD](../e2e/integration/BUILD.bazel) documents `sample.Hello`,

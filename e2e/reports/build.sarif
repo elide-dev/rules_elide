@@ -1,0 +1,11 @@
+{
+  "version": "2.1.0",
+  "runs": [{
+    "tool": {"driver": {"name": "elide"}},
+    "invocations": [{
+      "executionSuccessful": false,
+      "toolExecutionNotifications": [{"level": "error", "message": {"text": "build failed"}}]
+    }],
+    "results": []
+  }]
+}

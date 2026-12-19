@@ -51,7 +51,7 @@ elide_javadoc(<a href="#elide_javadoc-name">name</a>, <a href="#elide_javadoc-de
 | <a id="elide_javadoc-doclet_deps"></a>doclet_deps |  Custom doclet runtime dependencies.   | <a href="https://bazel.build/concepts/labels">List of labels</a> | optional |  `[]`  |
 | <a id="elide_javadoc-jar"></a>jar |  Also produce a reproducible -javadoc.jar.   | Boolean | optional |  `True`  |
 | <a id="elide_javadoc-opts"></a>opts |  Additional javadoc options; declare referenced files in data.   | List of strings | optional |  `[]`  |
-| <a id="elide_javadoc-theme"></a>theme |  -   | String | optional |  `"default"`  |
+| <a id="elide_javadoc-theme"></a>theme |  Standard Javadoc by default. Select elide for the bundled rc.2 doclet. A custom doclet takes precedence.   | String | optional |  `"default"`  |
 
 
 <a id="elide_javap"></a>

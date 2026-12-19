@@ -44,6 +44,7 @@ For runtime/rule changes, run the relevant real-toolchain checks:
 ./tools/verify_integrations.sh kotlin
 ./tools/verify_integrations.sh python
 ./tools/verify_integrations.sh apidocs
+./tools/verify_integrations.sh reports
 # Or every suite; extra arguments are forwarded to Bazel build/test commands:
 ./tools/verify_integrations.sh all --distdir=/path/to/archives
 ```
@@ -79,8 +80,9 @@ measurements. Traces contain bucketed memory counters, not peak process RSS.
 - Add analysis tests for input/provider contracts and errors. Use real-runtime
   assertions for generated artifact contents, processor behavior, or cache
   correctness; inspecting command-line flags alone cannot establish those.
-- Keep unsupported upstream paths explicit. The themed Javadoc probe is manual;
-  native-image integration is not part of the passing fixture runner.
+- Keep unsupported upstream paths explicit. The 1.6.2 themed Javadoc probe is
+  manual. The reports fixture tests both themes on rc.2. Native-image
+  integration is not part of the passing fixture runner.
 
 Run `pre-commit run --all-files` for repository lint checks. For a focused
 Starlark edit, `buildifier -mode=check -lint=warn path/to/file.bzl` is useful.

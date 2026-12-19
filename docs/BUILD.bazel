@@ -92,6 +92,7 @@ filegroup(
         ":processing_doc",
         ":providers_doc",
         ":python_toolchain_doc",
+        ":reports_doc",
         ":toolchain_doc",
     ],
 )
@@ -115,4 +116,11 @@ stardoc(
     out = "python_toolchain.md",
     input = "//elide/python:toolchain.bzl",
     deps = ["//elide/python:toolchain"] + _DOC_DEPS,
+)
+
+stardoc(
+    name = "reports_doc",
+    out = "reports.md",
+    input = "//elide/rules:reports.bzl",
+    deps = ["//elide/rules:reports"] + _DOC_DEPS,
 )

@@ -1,0 +1,48 @@
+# SPDX-License-Identifier: Apache-2.0
+"""Check actual artifacts from the rc.2 integration workspace."""
+
+import json
+from pathlib import Path
+from zipfile import ZipFile
+
+out = Path("bazel-bin")
+for name, expected, engines in [
+    ("quality", "0", {"google-java-format", "javac"}),
+    ("findings", "1", {"google-java-format", "javac"}),
+    ("kotlin", "1", {"ktfmt", "kotlinc"}),
+    ("web", "1", {"oxfmt", "oxlint"}),
+]:
+    text = (out / f"{name}.sarif").read_text()
+    assert "file://" not in text and "%SRCROOT%" not in text, name
+    report = json.loads(text)
+    assert report["version"] == "2.1.0"
+    assert engines <= {run["tool"]["driver"]["name"] for run in report["runs"]}
+    assert (out / f"{name}.status").read_text().strip() == expected
+    results = [item for run in report["runs"] for item in run["results"]]
+    assert bool(results) == (expected == "1")
+    if name == "findings":
+        assert any(item.get("fixes") for item in results)
+        assert any(item["ruleId"].startswith("compiler.err") for item in results)
+    if name == "web":
+        assert all(item["level"] == "warning" for item in results)
+
+page = (out / "overview.html").read_text()
+for marker in (
+    "Bad.java:1",
+    "Invocation failed",
+    "2 tests · 1 failed",
+    "1 of 2 lines covered",
+    "expected &lt;script&gt;",
+    "default-src 'none'",
+):
+    assert marker in page, marker
+assert "<script>" not in page
+for name in ("reference", "standard"):
+    with ZipFile(out / f"{name}-javadoc.jar") as jar:
+        assert "demo/Example.html" in jar.namelist()
+        assert ("api.json" in jar.namelist()) == (name == "reference")
+        assert (
+            jar.read("demo/Example.html")
+            == (out / f"{name}_html/demo/Example.html").read_bytes()
+        )
+print("Verified rc.2 SARIF, verdicts, four HTML sections and both Javadoc jars.")
