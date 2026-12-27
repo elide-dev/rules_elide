@@ -77,7 +77,8 @@ object Main {
         // `elide javac` runs no Error Prone for a request without Error Prone options, so the stock JavaBuilder
         // must not either, or the same code passes or fails depending on the route taken.
         val stockArgs = if (cfg.stockErrorProne || Router.needsErrorProne(req)) args else Stock.disableErrorProne(args)
-        val decision = Router.decide(req, capabilities(cfg))
+        val caps = capabilities(cfg)
+        val decision = Router.decide(req, caps)
         val prefix = if (cfg.logRoutes) "[elide-javabuilder] ${decision.route}${if (decision.reason.isEmpty()) "" else ": " + decision.reason}\n" else ""
         if (decision.route == Route.STOCK) {
             val (code, out) = if (inputs != null) stock.forward(stockArgs, inputs) else stock.run(stockArgs, File("."))
@@ -85,6 +86,10 @@ object Main {
         }
         val srcDir = if (req.sourceJars.isNotEmpty()) Files.createTempDirectory("elide-javabuilder-srcjars").toFile() else null
         val genDir = if (req.generatedSourcesOutput != null) Files.createTempDirectory("elide-javabuilder-gensrc").toFile() else null
+        // Each request owns its directory, including concurrent requests to a multiplex worker.
+        val headerDir = if (req.nativeHeaderOutput != null && caps.nativeHeaders) {
+            Files.createTempDirectory("elide-javabuilder-headers").toFile()
+        } else null
         try {
             val extra = srcDir?.let { ElideJavac.extractSourceJars(req.sourceJars, it) }.orEmpty()
             if (req.sources.isEmpty() && extra.isEmpty()) {
@@ -95,7 +100,10 @@ object Main {
                 return stockCode to (prefix + note + stockOut)
             }
             File(req.output).parentFile?.mkdirs()
-            val cmd = ElideJavac.plan(req, cfg.elide, cfg.errorProneJars, extra, File.pathSeparator, genDir?.path, cfg.passSystem)
+            val cmd = ElideJavac.plan(
+                req, cfg.elide, cfg.errorProneJars, extra, File.pathSeparator,
+                generatedSources = genDir?.path, passSystem = cfg.passSystem, nativeHeaders = headerDir?.path,
+            )
             var note = ""
             val started = System.nanoTime()
             val (code, out) = resident?.let {
@@ -114,8 +122,10 @@ object Main {
             if (code != 0) return code to (prefix + out)
             val compiled = System.nanoTime()
             Outputs.normalizeJar(req.output)
-            if (genDir != null) Outputs.writeSourceJar(genDir, req.generatedSourcesOutput!!)
-            req.nativeHeaderOutput?.let(Outputs::writeEmptyJar)
+            if (genDir != null) Outputs.writeTreeJar(genDir, req.generatedSourcesOutput!!)
+            req.nativeHeaderOutput?.let { path ->
+                if (headerDir != null) Outputs.writeTreeJar(headerDir, path) else Outputs.writeEmptyJar(path)
+            }
             req.manifestProto?.let(Outputs::writeEmptyManifestProto)
             val (depsCode, diagnostic) = StrictDeps.check(req)
             if (diagnostic.isNotEmpty()) {
@@ -136,6 +146,7 @@ object Main {
         } finally {
             srcDir?.deleteRecursively()
             genDir?.deleteRecursively()
+            headerDir?.deleteRecursively()
         }
     }
 

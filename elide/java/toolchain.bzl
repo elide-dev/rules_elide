@@ -4,9 +4,8 @@
 
 `elide_java_toolchain` wraps `default_java_toolchain` and replaces `javabuilder` with a
 launcher for `//elide/java/builder:elide_java_builder`. Requests the shim can reproduce
-exactly compile with `elide javac`; the rest (annotation processors, native headers,
-Error Prone/javac plugins until Elide advertises `javacPlugins`) go to the stock
-JavaBuilder, kept warm as a child persistent worker. Existing `java_library`,
+exactly compile with `elide javac`, including native headers on Elide 1.6.4 and later.
+Other requests go to the stock JavaBuilder, kept warm as a child persistent worker. Existing `java_library`,
 `java_binary` and `java_test` targets need no BUILD changes.
 """
 
@@ -140,7 +139,7 @@ def elide_java_toolchain(
             avoids re-opening the system image on every compile (elide-dev/runtime#2986). Turn it on
             when the toolchain's JDK is a different release than Elide's and code must compile
             against that JDK's API.
-        stock_error_prone: Some compiles fall back to the stock JavaBuilder (native headers, strict-deps
+        stock_error_prone: Some compiles fall back to the stock JavaBuilder (legacy compilers, strict-deps
             confirmation, unsupported options). JavaBuilder runs Error Prone's default checks even when
             the request has no `-Xep` option or plugin, while `elide javac` runs none. By default the
             shim passes `-XepDisableAllChecks` on those fallbacks so both routes accept the same code.

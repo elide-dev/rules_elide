@@ -77,6 +77,7 @@ elide_toolchain(
     binary = ":_test_stub_elide",
     cc_compiler = [":_test_stub_clang_src"],
     cc_tool_files = [":_test_cc_sysroot"],
+    javadoc_mode = "doclet",
     kotlin_stdlib = [":_test_kotlin_stdlib"],
     version = "0.0.0-test",
 )
@@ -84,6 +85,20 @@ elide_toolchain(
 toolchain(
     name = "_test_elide_toolchain",
     toolchain = ":_test_elide_impl",
+    toolchain_type = "//elide:toolchain_type",
+)
+
+# Exercise the older --theme CLI even when the selected release ships a doclet.
+elide_toolchain(
+    name = "_test_elide_theme_impl",
+    binary = ":_test_stub_elide",
+    javadoc_mode = "theme",
+    version = "0.0.0-test",
+)
+
+toolchain(
+    name = "_test_elide_theme_toolchain",
+    toolchain = ":_test_elide_theme_impl",
     toolchain_type = "//elide:toolchain_type",
 )
 

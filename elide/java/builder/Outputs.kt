@@ -9,7 +9,7 @@ import java.util.zip.ZipOutputStream
 
 /** Declared JavaBuilder outputs that the Elide path does not produce itself. */
 object Outputs {
-    /** An empty jar: the request's sources declare no native methods (Router checks). */
+    /** For legacy compilers when the router has ruled out native declarations. */
     fun writeEmptyJar(path: String) {
         File(path).parentFile?.mkdirs()
         JarOutputStream(File(path).outputStream()).use { }
@@ -48,8 +48,8 @@ object Outputs {
         }
     }
 
-    /** Packs the files under [dir] into a source jar at [path], sorted and with normalized timestamps. */
-    fun writeSourceJar(dir: File, path: String) {
+    /** Packs the files under [dir] into a jar at [path], sorted and with normalized timestamps. */
+    fun writeTreeJar(dir: File, path: String) {
         File(path).parentFile?.mkdirs()
         ZipOutputStream(File(path).outputStream().buffered()).use { out ->
             dir.walkTopDown().filter { it.isFile }.map { it.relativeTo(dir).invariantSeparatorsPath }.sorted().forEach { name ->

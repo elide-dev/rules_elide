@@ -14,19 +14,27 @@ def _tools_test_impl(ctx):
         action = matches[0]
         for flag in ctx.attr.flags:
             asserts.true(env, flag in action.argv, "missing " + flag)
+        if ctx.attr.mnemonic == "ElideJavadoc":
+            for flag in ["--theme", "--doclet"]:
+                asserts.equals(env, flag in ctx.attr.flags, flag in action.argv, "unexpected javadoc mode")
         for name in ctx.attr.input_names:
             asserts.true(env, any([f.basename == name for f in action.inputs.to_list()]), "undeclared input " + name)
     for suffix in ctx.attr.output_suffixes:
         asserts.true(env, any([f.path.endswith(suffix) for a in actions for f in a.outputs.to_list()]), "missing output " + suffix)
     return analysistest.end(env)
 
-_tools_test = analysistest.make(
+_TOOLS_ATTRS = {
+    "flags": attr.string_list(),
+    "input_names": attr.string_list(),
+    "mnemonic": attr.string(),
+    "output_suffixes": attr.string_list(),
+}
+_tools_test = analysistest.make(_tools_test_impl, attrs = _TOOLS_ATTRS)
+_legacy_doc_test = analysistest.make(
     _tools_test_impl,
-    attrs = {
-        "flags": attr.string_list(),
-        "input_names": attr.string_list(),
-        "mnemonic": attr.string(),
-        "output_suffixes": attr.string_list(),
+    attrs = _TOOLS_ATTRS,
+    config_settings = {
+        "//command_line_option:extra_toolchains": [str(Label("//tests:_test_elide_theme_toolchain"))],
     },
 )
 
@@ -59,10 +67,18 @@ def jvm_tools_test_suite(name):
     elide_jextract(name = "_extract", srcs = [":_tool_api.h"], hdrs = [":_tool_types.h"], package = "bindings", **common)
     elide_kapt(name = "_kapt", srcs = [":_tool_Doc.java"], processor_jars = [":_tool_processor.jar"], processors = ["example.P"], processor_options = {"name": "Generated"}, **common)
     elide_ksp(name = "_ksp", srcs = [":_tool_Doc.java"], processor_jars = [":_tool_processor.jar"], **common)
+    _legacy_doc_test(
+        name = "legacy_doc_tool_test",
+        target_under_test = ":_doc",
+        mnemonic = "ElideJavadoc",
+        flags = ["--theme", "elide", "-notimestamp"],
+        input_names = ["Doc.java"],
+        output_suffixes = ["-javadoc.jar", "_html"],
+    )
     cases = [
         ("check", "ElideCheck", ["--only", "types", "--lang", "java", "--fail-on", "warning"], ["Doc.java"], [".sarif", ".status", ".junit.xml"]),
         ("report", "ElideHtmlReport", ["--check", "--output"], ["_check.sarif"], [".html"]),
-        ("doc", "ElideJavadoc", ["--theme", "elide", "-notimestamp"], ["Doc.java"], ["-javadoc.jar", "_html"]),
+        ("doc", "ElideJavadoc", ["--doclet", "elide", "-notimestamp"], ["Doc.java"], ["-javadoc.jar", "_html"]),
         ("archive", "ElideJar", ["--date=1980-01-01T00:00:02Z", "Doc.java"], ["Doc.java"], [".jar"]),
         ("jdeps", "ElideJdeps", ["jdeps"], [], [".txt"]),
         ("javap", "ElideJavap", ["javap", "Hello"], [], [".txt"]),
@@ -90,4 +106,4 @@ def jvm_tools_test_suite(name):
     ]
     for case, message in invalid_cases:
         _invalid_test(name = case + "_test", target_under_test = ":_" + case, message = message)
-    native.test_suite(name = name, tests = [":" + case[0] + "_tool_test" for case in cases] + [":" + case[0] + "_test" for case in invalid_cases])
+    native.test_suite(name = name, tests = [":legacy_doc_tool_test"] + [":" + case[0] + "_tool_test" for case in cases] + [":" + case[0] + "_test" for case in invalid_cases])

@@ -47,7 +47,7 @@ maven.install(
 use_repo(maven, "kt_test_deps")
 
 elide = use_extension("//elide:extensions.bzl", "elide", dev_dependency = True)
-elide.install()
+elide.install(version = "1.7.0-rc.4")
 use_repo(elide, "elide_toolchains")
 
 register_toolchains(

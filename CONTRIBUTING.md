@@ -6,8 +6,9 @@ PR against `main` unless the maintainer has agreed to a different workflow.
 ## Development setup
 
 Use Bazelisk to honor `.bazelversion`. The module supports Bazel 8+ with Bzlmod;
-CI checks analysis tests on Bazel 8 and 9, on Linux and macOS. Bash, Python 3,
-and standard POSIX utilities run the integration verification scripts.
+CI runs the analysis tests with Bazel 8 and 9 on Linux and macOS, and with
+[Banda Preview 8](https://github.com/elide-dev/banda/releases/tag/v9.4.0-trufflestar.8) on Linux.
+Bash, Python 3 and standard POSIX utilities run the integration verification scripts.
 
 The root `MODULE.bazel` installs the pinned Elide release for execution tests.
 Downloads are checksum-verified and can be large. Pass `--distdir=/path/to/archives`
