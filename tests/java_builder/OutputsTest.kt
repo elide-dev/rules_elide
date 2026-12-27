@@ -30,4 +30,27 @@ class OutputsTest {
             assertEquals(2010, zip.getEntry("a/A.class").timeLocal.year)
         }
     }
+
+    @Test fun headerJarsAreSortedReproducibleAndMayBeEmpty() {
+        val dir = Files.createTempDirectory("headers").toFile()
+        try {
+            val headers = File(dir, "headers").apply { mkdirs() }
+            val jar = File(dir, "out.jar")
+            Outputs.writeTreeJar(headers, jar.path)
+            ZipFile(jar).use { assertEquals(0, it.size()) }
+            File(headers, "Z.h").writeText("Z")
+            val a = File(headers, "A.h").apply { writeText("A") }
+            Outputs.writeTreeJar(headers, jar.path)
+            val first = jar.readBytes()
+            a.setLastModified(1_700_000_000_000)
+            Outputs.writeTreeJar(headers, jar.path)
+            assertContentEquals(first, jar.readBytes())
+            ZipFile(jar).use { zip ->
+                assertEquals(listOf("A.h", "Z.h"), zip.entries().toList().map { it.name })
+                assertEquals("A", zip.getInputStream(zip.getEntry("A.h")).reader().readText())
+            }
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
 }

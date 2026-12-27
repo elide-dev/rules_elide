@@ -32,11 +32,20 @@ if [[ "$suite" == java_builder || "$suite" == all ]]; then
     cd "$repo/e2e/java_builder"
     log="$(mktemp)"
     trap 'rm -f "$log"' EXIT
-    jars=(bazel-bin/libgreeter.jar bazel-bin/libgreet.jar bazel-bin/libapp_lib.jar)
+    jars=(bazel-bin/libgreeter.jar bazel-bin/libgreet.jar bazel-bin/libapp_lib.jar
+          bazel-bin/libnative_{direct,archived,plain}-native-header.jar)
     # Execute every compile (no cache hits), so the route log is printed and the
     # two builds below are independent compiles of the same inputs.
     compile() {
       bazel clean
+      if ! bazel build //:native_plain --noremote_accept_cached --remote_download_outputs=all "$@" 2>"$log" ||
+          ! grep -q '\[elide-javabuilder\] ELIDE' "$log" ||
+          grep -Eq '\[elide-javabuilder\] STOCK|resident worker failed' "$log"; then
+        cat "$log" >&2
+        echo "JNI fixture must compile entirely through elide javac" >&2
+        exit 1
+      fi
+      python3 verify_headers.py
       if ! bazel build //:app --noremote_accept_cached --remote_download_outputs=all "$@" 2>"$log"; then
         cat "$log" >&2
         exit 1

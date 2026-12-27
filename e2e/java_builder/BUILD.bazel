@@ -117,3 +117,29 @@ java_binary(
         ":labeled_user",
     ],
 )
+
+# Keep these compiles ordered so a reused worker sees two different headers followed by none.
+java_library(
+    name = "native_direct",
+    srcs = ["src/jni/Direct.java"],
+)
+
+genrule(
+    name = "native_srcjar",
+    srcs = ["src/jni/Archived.java"],
+    outs = ["archived.srcjar"],
+    cmd = "$(execpath @bazel_tools//tools/zip:zipper) c $@ jni/Archived.java=$<",
+    tools = ["@bazel_tools//tools/zip:zipper"],
+)
+
+java_library(
+    name = "native_archived",
+    srcs = [":native_srcjar"],
+    deps = [":native_direct"],
+)
+
+java_library(
+    name = "native_plain",
+    srcs = ["src/jni/Plain.java"],
+    deps = [":native_archived"],
+)

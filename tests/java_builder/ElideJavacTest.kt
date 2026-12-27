@@ -88,4 +88,16 @@ class ElideJavacTest {
         assertEquals(false, Main.splitConfig(listOf("--elide=e")).first.stockErrorProne)
         assertEquals(true, Main.splitConfig(listOf("--elide=e", "--stock_error_prone")).first.stockErrorProne)
     }
+
+    @Test fun nativeHeadersAreJavacArgsOnBothRoutes() {
+        val req = Request.parse(listOf("--output", "out.jar", "--sources", "Direct.java", "--source_jars", "a.srcjar"))
+        val cmd = ElideJavac.plan(req, "elide", emptyList(), listOf("Archived.java"), ":",
+            generatedSources = "generated", nativeHeaders = "private headers")
+        for (args in listOf(cmd, ElideJavac.workerArgs(cmd))) {
+            assertTrue(args.indexOf("-h") > args.indexOf("--"))
+            assertEquals("private headers", args[args.indexOf("-h") + 1])
+            assertEquals("generated", args[args.indexOf("-s") + 1])
+            assertEquals(listOf("Direct.java", "Archived.java"), args.takeLast(2))
+        }
+    }
 }

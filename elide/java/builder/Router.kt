@@ -8,10 +8,10 @@ data class Decision(val route: Route, val reason: String)
 
 /** Chooses `elide javac` when it can reproduce JavaBuilder's result exactly, else the stock JavaBuilder. */
 object Router {
-    /** javac options Elide cannot honor yet; `-h` is read as Elide's help flag (elide-dev/runtime#2954). */
+    /** A user-supplied `-h` would override the private directory for JavaBuilder's declared output. */
     private val UNSUPPORTED_JAVACOPTS = listOf("-h", "-J", "--processor-module-path", "--module-source-path")
 
-    private val NATIVE_METHOD = Regex("""\bnative\b[^;{=]*\(""")
+    private val NATIVE_METHOD = Regex("""\bnative\b[^;{=]*\(|@(?:java\.lang\.annotation\.)?Native\b""")
 
     /**
      * Error Prone runs for `-Xep…` options, or for a processor path without declared processors: that is how
@@ -31,8 +31,9 @@ object Router {
         if (needsErrorProne(req) && !caps.javacPlugins) {
             return Decision(Route.STOCK, "Error Prone/javac plugins need Elide with javacPlugins (elide-dev/runtime#2953)")
         }
-        if (req.nativeHeaderOutput != null && req.sources.any { declaresNative(it) }) {
-            return Decision(Route.STOCK, "native methods need javac -h (elide-dev/runtime#2954)")
+        if (req.nativeHeaderOutput != null && !caps.nativeHeaders &&
+            (req.sourceJars.isNotEmpty() || req.processors.isNotEmpty() || req.sources.any { declaresNative(it) })) {
+            return Decision(Route.STOCK, "native headers need Elide 1.6.4 or later (elide-dev/runtime#2954)")
         }
         return Decision(Route.ELIDE, "")
     }

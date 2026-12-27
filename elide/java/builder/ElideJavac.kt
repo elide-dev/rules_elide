@@ -63,6 +63,7 @@ object ElideJavac {
         sep: String,
         generatedSources: String? = null,
         passSystem: Boolean = false,
+        nativeHeaders: String? = null,
     ): List<String> {
         val cmd = mutableListOf(elide, "javac", "--jar", req.output)
         req.depsProto?.let { cmd += listOf("--jdeps", it) }
@@ -83,6 +84,7 @@ object ElideJavac {
         // JavaBuilder never discovers processors implicitly: only declared --processors run.
         if (req.processors.isEmpty()) cmd += "-proc:none" else cmd += listOf("-processor", req.processors.joinToString(","))
         if (generatedSources != null) cmd += listOf("-s", generatedSources)
+        if (nativeHeaders != null) cmd += listOf("-h", nativeHeaders)
         val processorpath = (if (plugin != null) errorProneJars else emptyList()) + req.processorpath
         if (processorpath.isNotEmpty() && (plugin != null || req.processors.isNotEmpty())) {
             cmd += listOf("-processorpath", processorpath.joinToString(sep))
