@@ -1,5 +1,5 @@
 # Repository validation tools; runtime/benchmark dependencies live elsewhere.
 pre-commit==4.7.0
 zizmor==1.33.1
-PyYAML==6.0.4
+PyYAML==6.0.5
 pytest==9.2.0
