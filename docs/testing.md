@@ -64,9 +64,10 @@ Run them with the pinned tools in `requirements-dev.txt`.
 ## What CI runs
 
 Pull requests, including ones stacked on another pull request's branch, get
-analysis tests on Linux with Bazel 8/9, smoke analysis, lint, and generated-doc
-freshness. They also run the real-toolchain jobs: KotlinBuilder and JavaBuilder
-unit/protocol execution, the JavaBuilder shim fixture, the JVM output/pruning
+analysis tests on Linux with Bazel 8, Bazel 9 and [Banda Preview 8](https://github.com/elide-dev/banda/releases/tag/v9.4.0-trufflestar.8).
+Each runs `bazel test //tests:all --config=ci`. CI also checks smoke analysis,
+lint and generated documentation. The real-toolchain jobs cover KotlinBuilder
+and JavaBuilder unit and protocol tests, the JavaBuilder shim, JVM output and pruning
 checks, full native KAPT/KSP fixtures, Python integration, and the API reference
 fixture. The Elide 1.7 job verifies dependency consumption and isolated relocking,
 including CycloneDX and SPDX inventories, a freestanding C object and
