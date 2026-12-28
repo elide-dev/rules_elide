@@ -271,6 +271,12 @@ jobs:
             exit 1
           fi
           printf 'common --remote_header=x-buildbuddy-api-key=%s\n' "${BUILDBUDDY_API_KEY}" > user.bazelrc
+      - name: Cache the extracted Linux JDK for RBE
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        working-directory: e2e/rbe
+        run: >-
+          bazel --experimental_remote_repo_contents_cache build --config=remote --config=ci
+          --nobuild --remote_upload_local_results @@rules_java++toolchains+remotejdk21_linux//:BUILD.bazel
       - name: bazel test //... --config=remote
         working-directory: e2e/rbe
         # Full remote: cache + execution + BES. Bazel prints the BuildBuddy
