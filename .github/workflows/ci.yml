@@ -275,9 +275,9 @@ jobs:
         working-directory: e2e/rbe
         # Full remote: cache + execution + BES. Bazel prints the BuildBuddy
         # invocation URL (from --bes_results_url) at the top of the run.
-        run: bazel test //... --config=remote --config=ci
+        run: bazel --experimental_remote_repo_contents_cache test //... --config=remote --config=ci --noremote_upload_local_results
       - name: Verify remote cache hits and downloaded artifact digests
         run: python3 tools/verify_cache.py --remote
       - name: Native Kotlin IC compile and runtime over RBE
         working-directory: e2e/rbe
-        run: bazel test //:KotlinTest --config=remote --config=ci --@rules_elide//config/kotlinc:incremental=true
+        run: bazel --experimental_remote_repo_contents_cache test //:KotlinTest --config=remote --config=ci --noremote_upload_local_results --@rules_elide//config/kotlinc:incremental=true
