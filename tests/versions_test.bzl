@@ -46,9 +46,11 @@ def _release_tag_test_impl(ctx):
     asserts.true(env, "1.6.3" in ELIDE_VERSIONS and "1.6.3" in PYTHON_VERSIONS, "1.6.3 needs base and Python overlay rows")
     asserts.equals(env, "v1.7.0-rc.1", release_tag("1.7.0-rc.1"))
     asserts.equals(env, "v1.7.0-rc.2", release_tag("1.7.0-rc.2"))
+    asserts.equals(env, "v1.7.0-rc.3", release_tag("1.7.0-rc.3"))
+    asserts.equals(env, "v1.7.0-rc.4", release_tag("1.7.0-rc.4"))
     for table in [ELIDE_VERSIONS, PYTHON_VERSIONS]:
-        asserts.equals(env, sorted(PLATFORMS), sorted(table["1.7.0-rc.1"].keys()))
-        asserts.equals(env, sorted(PLATFORMS), sorted(table["1.7.0-rc.2"].keys()))
+        for candidate in ["1.7.0-rc.1", "1.7.0-rc.2", "1.7.0-rc.3", "1.7.0-rc.4"]:
+            asserts.equals(env, sorted(PLATFORMS), sorted(table[candidate].keys()))
     asserts.equals(env, "1.6.2+20261103", release_tag("1.6.2+20261103"))
     asserts.true(env, DEFAULT_VERSION in ELIDE_VERSIONS, "DEFAULT_VERSION has no integrity row")
     return unittest.end(env)
@@ -62,6 +64,7 @@ def _select_version_test_impl(ctx):
     asserts.equals(env, "1.6.0-rc.2", select_version(["1.3.6+20260628", "1.6.0-rc.2"]))
     asserts.equals(env, "1.10.0", select_version(["1.9.0", "1.10.0"]))
     asserts.equals(env, "1.7.0-rc.2", select_version(["1.7.0-rc.2", "1.7.0-rc.1"]))
+    asserts.equals(env, "1.7.0-rc.4", select_version(["1.7.0-rc.3", "1.7.0-rc.4", "1.7.0-rc.2"]))
     asserts.equals(env, "1.7.0-rc.1", select_version(["1.6.3", "1.7.0-rc.1"]))
     asserts.equals(env, "latest", select_version(["1.6.0", "latest"]))
     return unittest.end(env)
@@ -90,6 +93,11 @@ def _python_overlay_test_impl(ctx):
         env,
         "https://github.com/elide-dev/elide/releases/download/v1.7.0-rc.2/elide.python.macos-arm64.tgz",
         python_download_url("", "", "1.7.0-rc.2", "macos", "arm64"),
+    )
+    asserts.equals(
+        env,
+        "https://github.com/elide-dev/elide/releases/download/v1.7.0-rc.4/elide.python.windows-amd64.zip",
+        python_download_url("", "", "1.7.0-rc.4", "windows", "amd64"),
     )
     for version, integrities in PYTHON_VERSIONS.items():
         asserts.true(env, version in ELIDE_VERSIONS)

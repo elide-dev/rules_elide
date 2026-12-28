@@ -239,52 +239,13 @@ _elide_kt_builder_launcher = rule(
     ],
 )
 
-# Fields emitted by rules_kotlin's `_kotlin_toolchain_impl` (the stock
-# ToolchainInfo). Enumerated explicitly so we can copy them verbatim and
-# override only `kotlinbuilder`. Mirrors the `toolchain` dict in
-# rules_kotlin/kotlin/internal/toolchains.bzl. If rules_kotlin adds or renames
-# a field, this list must be updated in lockstep (a missing field would drop it
-# from the re-emitted ToolchainInfo, breaking rules_kotlin's own kt_jvm_* rules
-# that read it). Optional fields below preserve compatibility with rules_kotlin 2.4.
-_TOOLCHAIN_INFO_FIELDS = [
-    "language_version",
-    "api_version",
-    "debug",
-    "jvm_target",
-    "kotlinbuilder",
-    "builder_args",
-    "jdeps_merger",
-    "ksp2",
-    "ksp2_invoker",
-    "kotlin_home",
-    "jvm_stdlibs",
-    "jvm_emit_jdeps",
-    "execution_requirements",
-    "experimental_use_abi_jars",
-    "experimental_treat_internal_as_private_in_abi_jars",
-    "experimental_remove_private_classes_in_abi_jars",
-    "experimental_remove_debug_info_in_abi_jars",
-    "experimental_preserve_declaration_order",  # added in rules_kotlin 2.4.0
-    "experimental_remove_data_class_copy_if_constructor_is_private",  # added in 2.4.0
-    "experimental_strict_kotlin_deps",
-    "experimental_report_unused_deps",
-    "experimental_reduce_classpath_mode",
-    "experimental_build_tools_api",
-    "javac_options",
-    "kotlinc_options",
-    "empty_jar",
-    "empty_jdeps",
-    "jacocorunner",
-    "experimental_prune_transitive_deps",
-    "experimental_strict_associate_dependencies",
-    "experimental_ksp2_psi_resolution",  # added in rules_kotlin 2.4.0
-]
-
 def _elide_kt_toolchain_impl(ctx):
     base = ctx.attr.base[platform_common.ToolchainInfo]
-    fields = {f: getattr(base, f) for f in _TOOLCHAIN_INFO_FIELDS}
-    if hasattr(base, "supports_path_mapping"):
-        fields["supports_path_mapping"] = base.supports_path_mapping
+
+    # Copy every field from rules_kotlin's ToolchainInfo so fields added in newer
+    # rules_kotlin releases (such as supports_path_mapping, btapi_runtime and the
+    # experimental_kover_* coverage fields in 2.5.0) survive re-emission.
+    fields = {f: getattr(base, f) for f in dir(base) if f not in ("to_json", "to_proto")}
 
     # Override the builder with our config-injecting launcher target. The stock
     # `kotlinbuilder` field holds the Target of the builder (the attr is
@@ -369,6 +330,7 @@ def register_elide_kotlin_toolchain(
 
     # Accept a single label like register_elide_python_toolchain does.
     runtime_files = [runtime_files] if type(runtime_files) == "string" else (runtime_files or [])
+    tags = kwargs.pop("tags", None)
 
     # Silence the builtin-plugin rewrite warning when the user opted out via
     # //config/kotlinc:warn_builtin_plugin_rewrite=false (warn otherwise).
@@ -386,6 +348,7 @@ def register_elide_kotlin_toolchain(
             Label("//config/kotlinc:warn_builtin_plugin_rewrite_disabled"): True,
             "//conditions:default": False,
         }),
+        tags = tags,
     )
 
     if native_tools:
@@ -398,6 +361,7 @@ def register_elide_kotlin_toolchain(
             runtime_files = runtime_files,
             resident_worker = resident_worker,
             resident_workers = resident_workers,
+            tags = tags,
         )
 
     # Materialize a stock toolchain. This creates `<name>_base_impl` (the
@@ -413,6 +377,7 @@ def register_elide_kotlin_toolchain(
         base = ":" + name + "_base_impl",
         kotlinbuilder = ":" + name + "_launcher",
         ksp2 = ":" + name + "_ksp2_launcher" if native_tools else None,
+        tags = tags,
     )
 
     # NOTE: This declares the toolchain target but does NOT register it.
@@ -424,4 +389,5 @@ def register_elide_kotlin_toolchain(
         name = name,
         toolchain_type = _KT_TOOLCHAIN_TYPE,
         toolchain = ":" + name + "_impl",
+        tags = tags,
     )

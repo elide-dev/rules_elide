@@ -90,7 +90,10 @@ def _edges(ctx, name):
 def _aspect_impl(target, ctx):
     # Never analyze tools, external repositories, or the report rules themselves.
     if ctx.label.workspace_name or ElideReportInfo in target:
-        return []
+        # The aspect advertises ElideAnalysisInfo, so a skipped target still returns an empty one:
+        # returning nothing fails analysis of targets with external or report dependencies.
+        empty = {category: depset() for category in _CATEGORIES}
+        return [ElideAnalysisInfo(direct = empty, transitive = empty, sources = [])]
     deps = _edges(ctx, "deps") + _edges(ctx, "exports")
     children = [dep[ElideAnalysisInfo] for dep in deps if ElideAnalysisInfo in dep]
     sources = []
