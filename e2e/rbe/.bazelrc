@@ -37,7 +37,12 @@ common:buildbuddy --remote_timeout=3h
 # Select a Linux target and executor without changing the host platform.
 # Keep one-shot compiles on RBE. Use --config=buildbuddy for cache only.
 common:rbe --config=buildbuddy
-common:rbe --remote_executor=grpcs://elide-dev.buildbuddy.io
+# Request the action pool explicitly, independent of the BuildBuddy organization default.
+common:rbe --remote_executor=grpcs://rbe.elide.dev
+# Apply after the RBE profile to bypass the gateway while keeping self-hosted execution.
+common:bb-direct --remote_executor=grpcs://elide-dev.buildbuddy.io
+common:rbe --remote_exec_header=x-buildbuddy-platform.use-self-hosted-executors=true
+common:rbe --remote_exec_header=x-buildbuddy-platform.Pool=bb-native-standard
 common:rbe --platforms=//tools/platforms:rbe_linux_amd64
 common:rbe --extra_execution_platforms=//tools/platforms:rbe_linux_amd64
 common:rbe --@rules_elide//elide:use_workers=false

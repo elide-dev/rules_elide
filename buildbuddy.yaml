@@ -1,6 +1,8 @@
 actions:
   - name: "build //docs/..."
     container_image: "ubuntu-24.04"
+    self_hosted: true
+    pool: bb-workflows
     triggers:
       push:
         branches:
@@ -9,9 +11,11 @@ actions:
         branches:
           - "*"
     steps:
-      - run: "bazel build --config=ci --config=buildbuddy //docs/..."
+      - run: "bazel build --config=ci --config=remote //docs/..."
   - name: "test //tests/..."
     container_image: "ubuntu-24.04"
+    self_hosted: true
+    pool: bb-workflows
     triggers:
       push:
         branches:
@@ -20,4 +24,4 @@ actions:
         branches:
           - "*"
     steps:
-      - run: "bazel test --config=ci --config=buildbuddy //tests/..."
+      - run: "bazel test --config=ci --config=remote //tests/..."
