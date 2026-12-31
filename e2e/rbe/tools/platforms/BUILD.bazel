@@ -14,10 +14,7 @@
 #   * test.EstimatedMemory gives JVM test actions headroom; BuildBuddy's default
 #     sizing is too small for the JVM's -Xms reservation and trips
 #     os::commit_memory.
-#   * use-self-hosted-executors=false pins actions to BuildBuddy's managed
-#     executor pool. Its default comes from the org settings, so when the org
-#     defaults to self-hosted, actions otherwise land in an empty self-hosted
-#     pool (`No registered executors in pool ""`).
+# The rbe profile selects the Elide pool via remote execution headers.
 package(default_visibility = ["//visibility:public"])
 
 platform(
@@ -32,6 +29,5 @@ platform(
         "container-image": "docker://gcr.io/flame-public/rbe-ubuntu24-04@sha256:f7db0d4791247f032fdb4451b7c3ba90e567923a341cc6dc43abfc283436791a",
         "network": "off",
         "test.EstimatedMemory": "1GB",
-        "use-self-hosted-executors": "false",
     },
 )

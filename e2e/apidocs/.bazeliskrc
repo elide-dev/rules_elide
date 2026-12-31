@@ -1,0 +1,2 @@
+BAZELISK_HOME=~/.cache/bazelisk-banda/trufflestar.11
+BAZELISK_FORMAT_URL=https://github.com/elide-dev/banda/releases/download/v%v-trufflestar.11/bazel-%v-trufflestar-native-%o-%m

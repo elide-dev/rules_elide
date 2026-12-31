@@ -47,7 +47,9 @@ jobs:
           repository-cache: true
       - name: bazel test //tests:all
         env:
+          # Exercise upstream Bazel independently of the Banda workspace pin.
           USE_BAZEL_VERSION: ${{ matrix.bazel }}
+          BAZELISK_FORMAT_URL: https://releases.bazel.build/%v/release/bazel-%v-%o-%m
         run: bazel test //tests:all --config=ci
 
   tests-macos:
@@ -82,7 +84,9 @@ jobs:
           repository-cache: true
       - name: bazel test //tests:all
         env:
+          # Exercise upstream Bazel independently of the Banda workspace pin.
           USE_BAZEL_VERSION: ${{ matrix.bazel }}
+          BAZELISK_FORMAT_URL: https://releases.bazel.build/%v/release/bazel-%v-%o-%m
         # The runner's JAVA_HOME (a GraalVM JDK without bin/java) breaks Bazel's local JDK
         # autoconfiguration; use the hermetic remote JDK as AGENTS.md prescribes.
         run: >-
@@ -258,6 +262,14 @@ jobs:
           bazelisk-cache: true
           disk-cache: ci-rbe
           repository-cache: true
+      - name: Verify the native launcher for the RBE workspace
+        working-directory: e2e/rbe
+        env:
+          BAZELISK_HOME_LINUX: ${{ runner.temp }}/banda-11
+          BAZELISK_VERIFY_SHA256: c5729df71af9bc7dea3610bae11ca628b9ea4801428b65da1732b90d8881e637
+        run: |
+          bazel --version | grep -Fx 'bazel 9.4.0-trufflestar.11'
+          echo "BAZELISK_HOME_LINUX=$BAZELISK_HOME_LINUX" >> "$GITHUB_ENV"
       - name: Configure BuildBuddy API key
         working-directory: e2e/rbe
         env:
@@ -270,7 +282,9 @@ jobs:
             echo "BUILDBUDDY_API_KEY secret is empty — cannot run RBE." >&2
             exit 1
           fi
-          printf 'common --remote_header=x-buildbuddy-api-key=%s\n' "${BUILDBUDDY_API_KEY}" > user.bazelrc
+          umask 077
+          printf 'common:buildbuddy --%s_header=x-buildbuddy-api-key=%s\n' \
+            remote "$BUILDBUDDY_API_KEY" bes "$BUILDBUDDY_API_KEY" > user.bazelrc
       - name: Cache the extracted Linux JDK for RBE
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         working-directory: e2e/rbe

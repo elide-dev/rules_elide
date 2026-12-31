@@ -21,13 +21,14 @@ custom worker image), which is why the RBE platform can set `network: off`.
 Remote needs a BuildBuddy API key, injected via `user.bazelrc` (git-ignored):
 
 ```sh
-echo 'common --remote_header=x-buildbuddy-api-key=YOUR_KEY' > user.bazelrc
+umask 077
+printf 'common:buildbuddy --%s_header=x-buildbuddy-api-key=%s\n' \
+  remote "$BUILDBUDDY_API_KEY" bes "$BUILDBUDDY_API_KEY" > user.bazelrc
 bazel test //... --config=remote
 ```
 
 `--config=remote` turns on cache + execution + BES; the run prints a BuildBuddy
-invocation URL. Without the key (or without `--config=remote`) the build runs
-locally like any other e2e workspace.
+invocation URL. Use `--config=buildbuddy` for cache only. Without a key, omit both profiles to run locally. The remote profile uses `rbe.elide.dev` and the `bb-native-standard` pool.
 
 The remote config selects a Linux x86_64 target and execution platform.
 CI uses a Linux host. Cross-host execution needs separate qualification.

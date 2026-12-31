@@ -43,11 +43,13 @@ test:ci --test_summary=detailed
 #   --config=remote       alias for --config=rbe (the usual entrypoint)
 
 # BES + remote cache.
-common:buildbuddy --bes_results_url=https://elide-dev.buildbuddy.io/invocation/
-common:buildbuddy --bes_backend=grpcs://elide-dev.buildbuddy.io
-common:buildbuddy --remote_cache=grpcs://elide-dev.buildbuddy.io
+common:buildbuddy --bes_results_url=https://app.buildbuddy.io/invocation/
+common:buildbuddy --bes_backend=grpcs://remote.buildbuddy.io
+common:buildbuddy --remote_cache=grpcs://remote.buildbuddy.io
 common:buildbuddy --remote_cache_compression
-common:buildbuddy --remote_upload_local_results
+common:buildbuddy --experimental_remote_cache_chunking
+common:buildbuddy --remote_instance_name=elide-dev/rules_elide
+common:buildbuddy --noremote_upload_local_results
 common:buildbuddy --remote_timeout=3h
 # Run tests/tools on a JDK that can load the test bytecode: the
 # tests/kotlin_builder targets compile to -jvm-target=21 (class 65), and the
@@ -65,7 +67,10 @@ common:buildbuddy --experimental_profile_include_primary_output
 # Select a Linux target and executor without changing the host platform.
 # Keep one-shot compiles on RBE. Use --config=buildbuddy for cache only.
 common:rbe --config=buildbuddy
-common:rbe --remote_executor=grpcs://elide-dev.buildbuddy.io
+common:rbe --remote_executor=grpcs://rbe.elide.dev
+common:rbe --remote_exec_header=x-buildbuddy-platform.use-self-hosted-executors=true
+common:rbe --remote_exec_header=x-buildbuddy-platform.Pool=bb-native-standard
+common:rbe --remote_download_toplevel
 common:rbe --platforms=//tools/platforms:rbe_linux_amd64
 common:rbe --extra_execution_platforms=//tools/platforms:rbe_linux_amd64
 # Persistent workers are a *local* optimization (Bazel does not run them on the
