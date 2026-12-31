@@ -5,6 +5,8 @@ PR against `main` unless the maintainer has agreed to a different workflow.
 
 ## Development setup
 
+The root and [Linux RBE fixture](e2e/rbe) use [Banda Preview 11](https://github.com/elide-dev/banda/releases/tag/v9.4.0-trufflestar.11) with Bazel 9.4.0. Protobuf 36.2 selects a prebuilt protoc through toolchain resolution.
+
 Use Bazelisk to honor `.bazelversion`. The module supports Bazel 8+ with Bzlmod;
 CI checks analysis tests on Bazel 8 and 9, on Linux and macOS. Bash, Python 3,
 and standard POSIX utilities run the integration verification scripts.

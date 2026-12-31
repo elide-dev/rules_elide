@@ -128,7 +128,7 @@ def main():
         root = Path(tmp).resolve()
         workspace = root / "rbe"
         workspace.mkdir()
-        for name in (".bazelrc", ".bazelversion", "BUILD.bazel", "MODULE.bazel"):
+        for name in (".bazelrc", ".bazeliskrc", ".bazelversion", "BUILD.bazel", "MODULE.bazel"):
             shutil.copyfile(FIXTURE / name, workspace / name)
         for name in ("sample", "tools"):
             shutil.copytree(FIXTURE / name, workspace / name)
