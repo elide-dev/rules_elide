@@ -27,6 +27,7 @@ data class Request(
     val reduceClasspathMode: String,
     /** Flags this shim does not understand; any of them routes the request to the stock JavaBuilder. */
     val unknown: List<String>,
+    val coverageManifest: String? = null,
 ) {
     companion object {
         /** Flags taking a list of values (until the next `--flag`). */
@@ -71,10 +72,17 @@ data class Request(
             val singles = mutableMapOf<String, String>()
             val javacopts = mutableListOf<String>()
             val unknown = mutableListOf<String>()
+            var manifest: String? = null
             var i = 0
             while (i < args.size) {
                 val a = args[i]
                 when {
+                    a == "--post_processor" && manifest == null &&
+                        args.getOrNull(i + 1) == "jacoco" && args.getOrNull(i + 2)?.endsWith("-paths-for-coverage.txt") == true -> {
+                        manifest = args[i + 2]
+                        i += 3
+                        continue
+                    }
                     a == "--javacopts" -> {
                         i++
                         while (i < args.size && args[i] != "--") javacopts += args[i++]
@@ -113,6 +121,7 @@ data class Request(
                 injectingRuleKind = singles["--injecting_rule_kind"],
                 reduceClasspathMode = singles["--reduce_classpath_mode"] ?: "NONE",
                 unknown = unknown,
+                coverageManifest = manifest,
             )
         }
     }

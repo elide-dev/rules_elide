@@ -13,6 +13,10 @@ import org.jacoco.core.runtime.OfflineInstrumentationAccessGenerator
 /** Instrument only the runtime jar. The ABI and jdeps must describe the original compile. */
 object Coverage {
     fun instrument(jar: File, sources: List<String>) {
+        instrument(jar, jar.name + "-paths-for-coverage.txt", sources.joinToString("\n", postfix = "\n").toByteArray())
+    }
+
+    fun instrument(jar: File, manifest: String, paths: ByteArray) {
         val instrumenter = Instrumenter(OfflineInstrumentationAccessGenerator())
         val temp = Files.createTempFile(jar.absoluteFile.parentFile.toPath(), "jacoco-", ".jar")
         try {
@@ -34,7 +38,7 @@ object Coverage {
                             write(entry.name, bytes)
                         }
                     }
-                    write(jar.name + "-paths-for-coverage.txt", sources.joinToString("\n", postfix = "\n").toByteArray())
+                    write(manifest, paths)
                 }
             }
             Files.move(temp, jar.toPath(), StandardCopyOption.REPLACE_EXISTING)

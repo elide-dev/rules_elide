@@ -121,7 +121,12 @@ object Main {
             }
             if (code != 0) return code to (prefix + out)
             val compiled = System.nanoTime()
-            Outputs.normalizeJar(req.output)
+            val manifest = req.coverageManifest
+            if (manifest == null) {
+                Outputs.normalizeJar(req.output)
+            } else {
+                elide.kotlin.builder.Coverage.instrument(File(req.output), manifest, File(manifest).readBytes())
+            }
             if (genDir != null) Outputs.writeTreeJar(genDir, req.generatedSourcesOutput!!)
             req.nativeHeaderOutput?.let { path ->
                 if (headerDir != null) Outputs.writeTreeJar(headerDir, path) else Outputs.writeEmptyJar(path)
