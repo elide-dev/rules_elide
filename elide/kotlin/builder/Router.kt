@@ -26,9 +26,6 @@ object Router {
      * ElideCompile passes payload plugins and their options through.
      */
     fun route(req: CompileRequest, nativeTools: Boolean = false, externalPlugins: Boolean = false): Routing {
-        // Only the stock builder instruments the jar and retains original classes for JaCoCo.
-        if (req.raw["--instrument_coverage"]?.any { it.equals("true", ignoreCase = true) } == true)
-            return Routing(Route.FALLBACK, "JaCoCo instrumentation")
         if (!externalPlugins) req.payloadPlugins.firstOrNull { it.compiles && !isBuiltin(it) }?.let {
             return Routing(Route.FALLBACK, "compiler plugin ${it.id.ifEmpty { it.classpath.joinToString() }} is not an Elide builtin")
         }

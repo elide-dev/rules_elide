@@ -4,15 +4,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class RouterTest {
-    @Test fun coverageIsDecidedPerRequest() {
-        for (enabled in listOf(false, true, false)) {
-            val request = Flagfile.parse(listOf("--instrument_coverage", enabled.toString()))
-            val expected = if (enabled) Route.FALLBACK else Route.FAST
-            assertEquals(expected, Router.route(request).route)
-            assertEquals(expected, Router.route(request, nativeTools = true, externalPlugins = true).route)
-        }
-    }
-
     @Test fun plainCompileIsFast() {
         assertEquals(Route.FAST, Router.route(CompileRequest(sources = listOf("A.kt"))).route)
     }

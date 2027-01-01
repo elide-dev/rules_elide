@@ -94,6 +94,9 @@ object Main {
             val cmds = ElideCompile.plan(req, cfg.elide, extraSources, usedReport?.path, cfg.nativeTools, caps.kotlinCompilerPlugins)
             val (code, compileOut) = compileCmds(cmds, resident, inputs, wd)
             val out = rewriteWarning + compileOut
+            if (code == 0 && req.instrumentCoverage && req.kaptSources == null && req.kspSources == null) {
+                Coverage.instrument(File(requireNotNull(req.output)), req.sources)
+            }
             if (code == 0 && !cfg.nativeTools) req.jdeps?.let { jdeps ->
                 // Deps.Dependencies.rule_label is the Bazel rule label (`--target_label`),
                 // not the Kotlin module name. Leave empty when absent rather than emit an

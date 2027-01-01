@@ -36,6 +36,7 @@ data class CompileRequest(
     val jvmTarget: String? = null,
     /** Compiler plugins delivered through rules_kotlin's `--plugins_payload`. */
     val payloadPlugins: List<PayloadPlugin> = emptyList(),
+    val instrumentCoverage: Boolean = false,
     val raw: Map<String, List<String>> = emptyMap(),
 )
 
@@ -87,6 +88,7 @@ object Flagfile {
             processorOptions = list("--ksp_options") + list("--javacopts").filter { it.startsWith("-A") }.map { it.removePrefix("-A") },
             jvmTarget = first("--kotlin_jvm_target") ?: first("--jvm_target"),
             payloadPlugins = list("--plugins_payload").flatMap(PluginsPayload::parse),
+            instrumentCoverage = first("--instrument_coverage").toBoolean(),
             raw = map.mapValues { it.value.toList() },
         )
     }
