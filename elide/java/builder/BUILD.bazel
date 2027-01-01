@@ -4,13 +4,14 @@ package(default_visibility = ["//visibility:public"])
 
 elide_kotlin_library(
     name = "lib",
-    srcs = glob(["*.kt"]),
+    srcs = glob(["*.kt"]) + ["//elide/kotlin/builder:Coverage.kt"],
     kotlinc_opts = ["-jvm-target=21"],
     module_name = "elide_java_builder",
     deps = [
         "//elide/kotlin/builder/proto:deps_java_proto",
         "//elide/kotlin/builder/proto:worker_protocol_java_proto",
         "//elide/private/worker:lib",
+        "@bazel_tools//tools/jdk:JacocoCoverage",
     ],
 )
 

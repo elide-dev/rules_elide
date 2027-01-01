@@ -2,6 +2,11 @@ load("@rules_elide//elide:defs.bzl", "elide_kotlin_binary", "elide_kotlin_librar
 
 package(default_visibility = ["//visibility:public"])
 
+exports_files(
+    ["Coverage.kt"],
+    visibility = ["//elide/java/builder:__pkg__"],
+)
+
 elide_kotlin_library(
     name = "lib",
     srcs = glob(["*.kt"]),
@@ -11,6 +16,7 @@ elide_kotlin_library(
         "//elide/kotlin/builder/proto:deps_java_proto",
         "//elide/kotlin/builder/proto:worker_protocol_java_proto",
         "//elide/private/worker:lib",
+        "@bazel_tools//tools/jdk:JacocoCoverage",
     ],
 )
 

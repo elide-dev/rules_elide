@@ -10,6 +10,16 @@ class RouterTest {
 
     private fun req(vararg extra: String) = Request.parse(listOf("--output", "a.jar", "--sources", "A.java") + extra)
 
+    @Test fun jacocoUsesElideOnlyForSupportedRequests() {
+        val path = "bin/a-paths-for-coverage.txt"
+        val covered = req("--post_processor", "jacoco", path)
+        assertEquals(path, covered.coverageManifest)
+        assertEquals(Route.ELIDE, Router.decide(covered, plugins).route)
+        assertEquals(Route.STOCK, Router.decide(req("--post_processor", "other", path), plugins).route)
+        assertEquals(Route.STOCK, Router.decide(req("--post_processor", "jacoco"), plugins).route)
+        assertEquals(Route.STOCK, Router.decide(req("--post_processor", "jacoco", path, "extra"), plugins).route)
+    }
+
     @Test fun plainCompileUsesElide() {
         assertEquals(Route.ELIDE, Router.decide(req("--javacopts", "-g", "--"), noPlugins).route)
     }

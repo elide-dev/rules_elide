@@ -3,7 +3,34 @@
 
 load("@bazel_skylib//lib:unittest.bzl", "analysistest", "asserts")
 load("@bazel_skylib//rules:write_file.bzl", "write_file")
-load("//elide:defs.bzl", "elide_check", "elide_html_report", "elide_jar", "elide_javadoc", "elide_javap", "elide_jdeps", "elide_jextract", "elide_kapt", "elide_ksp")
+load("//elide:defs.bzl", "ElideAnalysisInfo", "elide_check", "elide_check_aspect", "elide_html_report", "elide_jar", "elide_javadoc", "elide_javap", "elide_jdeps", "elide_jextract", "elide_kapt", "elide_ksp")
+
+def _dep_holder_impl(ctx):
+    return [DefaultInfo(files = depset(ctx.files.srcs))]
+
+_dep_holder = rule(
+    implementation = _dep_holder_impl,
+    attrs = {
+        "deps": attr.label_list(),
+        "srcs": attr.label_list(allow_files = True),
+    },
+)
+
+def _aspect_skip_test_impl(ctx):
+    env = analysistest.begin(ctx)
+    target = analysistest.target_under_test(env)
+    asserts.true(env, ElideAnalysisInfo in target, "skipped targets and their consumers must provide ElideAnalysisInfo")
+    info = target[ElideAnalysisInfo]
+    asserts.equals(env, [], info.sources)
+    for category in ["fmt", "lint", "types"]:
+        asserts.equals(env, [], info.direct[category].to_list())
+        asserts.equals(env, [], info.transitive[category].to_list())
+    return analysistest.end(env)
+
+_aspect_skip_test = analysistest.make(
+    _aspect_skip_test_impl,
+    extra_target_under_test_aspects = [elide_check_aspect],
+)
 
 def _tools_test_impl(ctx):
     env = analysistest.begin(ctx)
@@ -59,6 +86,15 @@ def jvm_tools_test_suite(name):
         write_file(name = "_tool_" + file, out = "tool_fixture/" + file, content = [content], tags = ["manual"])
     common = {"tags": ["manual"], "testonly": True}
     elide_check(name = "_check", srcs = [":_tool_Doc.java"], only = ["types"], fail_on = "warning", **common)
+    _dep_holder(
+        name = "_aspect_skip_holder",
+        srcs = [":_tool_Doc.java"],
+        deps = [":_check", "@kt_test_deps//:org_junit_jupiter_junit_jupiter"],
+        **common,
+    )
+    _aspect_skip_test(name = "aspect_skip_report_test", target_under_test = ":_check")
+    _aspect_skip_test(name = "aspect_skip_external_test", target_under_test = "@kt_test_deps//:org_junit_jupiter_junit_jupiter")
+    _aspect_skip_test(name = "aspect_skip_transitive_test", target_under_test = ":_aspect_skip_holder")
     elide_html_report(name = "_report", check = [":_check"], **common)
     elide_javadoc(name = "_doc", srcs = [":_tool_Doc.java"], theme = "elide", **common)
     elide_jar(name = "_archive", srcs = [":_tool_Doc.java"], strip_prefix = "tests/tool_fixture", **common)
@@ -106,4 +142,12 @@ def jvm_tools_test_suite(name):
     ]
     for case, message in invalid_cases:
         _invalid_test(name = case + "_test", target_under_test = ":_" + case, message = message)
-    native.test_suite(name = name, tests = [":legacy_doc_tool_test"] + [":" + case[0] + "_tool_test" for case in cases] + [":" + case[0] + "_test" for case in invalid_cases])
+    native.test_suite(
+        name = name,
+        tests = [
+            ":aspect_skip_external_test",
+            ":aspect_skip_report_test",
+            ":aspect_skip_transitive_test",
+            ":legacy_doc_tool_test",
+        ] + [":" + case[0] + "_tool_test" for case in cases] + [":" + case[0] + "_test" for case in invalid_cases],
+    )
