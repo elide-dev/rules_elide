@@ -6,6 +6,7 @@ load("@bazel_skylib//lib:unittest.bzl", "analysistest", "asserts")
 load("@bazel_skylib//rules:native_binary.bzl", "native_binary")
 load("@bazel_skylib//rules:write_file.bzl", "write_file")
 load("//elide:toolchain.bzl", "elide_toolchain")
+load("//elide/kotlin:toolchain.bzl", "register_elide_kotlin_toolchain")
 
 def _provider_shape_test_impl(ctx):
     env = analysistest.begin(ctx)
@@ -45,6 +46,27 @@ def _no_cc_test_impl(ctx):
     return analysistest.end(env)
 
 _no_cc_test = analysistest.make(_no_cc_test_impl)
+
+def _kt_toolchain_fields_test_impl(ctx):
+    env = analysistest.begin(ctx)
+    wrapped = analysistest.target_under_test(env)[platform_common.ToolchainInfo]
+    base = ctx.attr.base[platform_common.ToolchainInfo]
+    base_fields = [f for f in dir(base) if f not in ("to_json", "to_proto")]
+    wrapped_fields = [f for f in dir(wrapped) if f not in ("to_json", "to_proto")]
+    asserts.equals(env, sorted(base_fields), sorted(wrapped_fields), "every rules_kotlin ToolchainInfo field must be preserved")
+    for required in ["supports_path_mapping", "btapi_runtime", "experimental_kover_agent"]:
+        asserts.true(env, required in wrapped_fields, "missing rules_kotlin 2.5.0 field " + required)
+    for f in base_fields:
+        if f in ("kotlinbuilder", "ksp2"):
+            asserts.false(env, getattr(wrapped, f).label == getattr(base, f).label, f + " must be overridden by the Elide launcher")
+        else:
+            asserts.equals(env, getattr(base, f), getattr(wrapped, f), "unexpected mismatch on field " + f)
+    return analysistest.end(env)
+
+_kt_toolchain_fields_test = analysistest.make(
+    _kt_toolchain_fields_test_impl,
+    attrs = {"base": attr.label(mandatory = True, providers = [platform_common.ToolchainInfo])},
+)
 
 def elide_toolchain_test_suite(name):
     """Wires fixtures and registers all elide_toolchain analysis tests.
@@ -126,7 +148,18 @@ def elide_toolchain_test_suite(name):
         name = "provider_shape_test",
         target_under_test = ":_fixture_toolchain",
     )
+    register_elide_kotlin_toolchain(
+        name = "_fixture_kt_toolchain",
+        elide = ":_test_stub_elide",
+        fallback_builder = ":_test_stub_elide",
+        tags = ["manual"],
+    )
+    _kt_toolchain_fields_test(
+        name = "kt_toolchain_fields_test",
+        target_under_test = ":_fixture_kt_toolchain_impl",
+        base = ":_fixture_kt_toolchain_base_impl",
+    )
     native.test_suite(
         name = name,
-        tests = [":no_cc_test", ":provider_shape_test"],
+        tests = [":no_cc_test", ":provider_shape_test", ":kt_toolchain_fields_test"],
     )
